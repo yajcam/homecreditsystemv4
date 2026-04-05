@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Credit PH — Master Controller System v2.0</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --primary: #0052CC;
+  --primary-light: #0065FF;
+  --primary-dark: #003D99;
+  --accent: #00B8D9;
+  --success: #00875A;
+  --success-light: #E3FCEF;
+  --warning: #FF8B00;
+  --warning-light: #FFFAE6;
+  --danger: #DE350B;
+  --danger-light: #FFEBE6;
+  --info: #0065FF;
+  --info-light: #DEEBFF;
+  --bg: #F4F5F7;
+  --surface: #FFFFFF;
+  --surface2: #F8F9FA;
+  --border: #DFE1E6;
+  --border-light: #EBECF0;
+  --text: #172B4D;
+  --text-secondary: #5E6C84;
+  --text-muted: #97A0AF;
+  --sidebar-bg: #0A1628;
+  --sidebar-text: #B3C2D4;
+  --sidebar-active: #FFFFFF;
+  --sidebar-hover: rgba(255,255,255,0.08);
+  --sidebar-accent: #0052CC;
+  --radius: 6px;
+  --radius-lg: 12px;
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow: 0 4px 12px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+  --shadow-lg: 0 12px 32px rgba(0,0,0,0.12), 0 4px 12px rgba(0,0,0,0.06);
+  --transition: 0.18s ease;
+  --sidebar-w: 240px;
+  --header-h: 60px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--text);background:var(--bg);overflow:hidden}
+input,select,textarea,button{font-family:inherit;font-size:inherit}
+a{color:var(--primary);text-decoration:none}
+/* ── LAYOUT ── */
+#app{display:flex;height:100vh;overflow:hidden}
+/* SIDEBAR */
+#sidebar{width:var(--sidebar-w);background:var(--sidebar-bg);display:flex;flex-direction:column;flex-shrink:0;position:relative;z-index:100;transition:width var(--transition)}
+#sidebar.collapsed{width:60px}
+.sidebar-logo{padding:0 16px;height:var(--header-h);display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,0.06)}
+.sidebar-logo .logo-icon{width:32px;height:32px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-weight:700;font-size:13px;color:#fff;letter-spacing:-0.5px}
+.sidebar-logo .logo-text{font-size:13px;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;opacity:1;transition:opacity var(--transition)}
+#sidebar.collapsed .logo-text{opacity:0;width:0}
+.sidebar-toggle{position:absolute;right:-12px;top:calc(var(--header-h)/2 - 12px);width:24px;height:24px;background:var(--surface);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;z-index:10;box-shadow:var(--shadow-sm);transition:transform var(--transition)}
+#sidebar.collapsed .sidebar-toggle{transform:rotate(180deg)}
+.sidebar-toggle svg{width:12px;height:12px;fill:var(--text-secondary)}
+.sidebar-nav{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 0;scrollbar-width:none}
+.sidebar-nav::-webkit-scrollbar{display:none}
+.nav-section-label{font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.3);padding:16px 16px 6px;white-space:nowrap;overflow:hidden;transition:opacity var(--transition)}
+#sidebar.collapsed .nav-section-label{opacity:0}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;cursor:pointer;transition:background var(--transition),color var(--transition);border-radius:0;position:relative;color:var(--sidebar-text);font-size:13.5px;font-weight:400;white-space:nowrap}
+.nav-item:hover{background:var(--sidebar-hover);color:#fff}
+.nav-item.active{background:rgba(0,82,204,0.25);color:var(--sidebar-active);font-weight:500}
+.nav-item.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary-light);border-radius:0 2px 2px 0}
+.nav-icon{width:18px;height:18px;flex-shrink:0;opacity:0.7;transition:opacity var(--transition)}
+.nav-item:hover .nav-icon,.nav-item.active .nav-icon{opacity:1}
+.nav-label{transition:opacity var(--transition),width var(--transition);overflow:hidden}
+#sidebar.collapsed .nav-label{opacity:0;width:0}
+.nav-badge{margin-left:auto;background:var(--danger);color:#fff;font-size:10px;font-weight:600;padding:2px 6px;border-radius:10px;transition:opacity var(--transition)}
+#sidebar.collapsed .nav-badge{opacity:0}
+.sidebar-footer{padding:12px;border-top:1px solid rgba(255,255,255,0.06)}
+.sidebar-user{display:flex;align-items:center;gap:10px;padding:8px;border-radius:var(--radius);cursor:pointer}
+.sidebar-user:hover{background:var(--sidebar-hover)}
+.user-avatar{width:32px;height:32px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+.user-info{overflow:hidden;transition:opacity var(--transition)}
+#sidebar.collapsed .user-info{opacity:0;width:0}
+.user-name{font-size:13px;font-weight:600;color:#fff;white-space:nowrap}
+.user-role{font-size:11px;color:var(--sidebar-text)}
+/* MAIN */
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+/* HEADER */
+#header{height:var(--header-h);background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;z-index:50}
+.header-title{font-size:16px;font-weight:600;color:var(--text)}
+.header-subtitle{font-size:12px;color:var(--text-secondary);margin-left:8px}
+.header-spacer{flex:1}
+.header-actions{display:flex;align-items:center;gap:12px}
+.sim-status{display:flex;align-items:center;gap:8px;background:var(--success-light);padding:6px 12px;border-radius:20px;font-size:12px;font-weight:500;color:var(--success);cursor:pointer;transition:all var(--transition)}
+.sim-status.paused{background:var(--warning-light);color:var(--warning)}
+.sim-dot{width:7px;height:7px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+.sim-status.paused .sim-dot{background:var(--warning);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.btn-icon{width:36px;height:36px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--transition);position:relative}
+.btn-icon:hover{background:var(--surface2);border-color:var(--primary)}
+.btn-icon svg{width:16px;height:16px}
+.notif-dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--danger);border:2px solid #fff}
+/* CONTENT */
+#content{flex:1;overflow-y:auto;overflow-x:hidden;padding:0}
+/* ── PAGES ── */
+.page{display:none;padding:24px;animation:fadeIn 0.2s ease}
+.page.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+/* ── CARDS ── */
+.card{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-sm)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:15px;font-weight:600}
+.card-body{padding:20px}
+/* ── STATS GRID ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border-radius:var(--radius-lg);border:1px solid var(--border);padding:20px;box-shadow:var(--shadow-sm);transition:all var(--transition)}
+.stat-card:hover{box-shadow:var(--shadow);transform:translateY(-1px)}
+.stat-label{font-size:12px;font-weight:500;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px}
+.stat-value{font-size:26px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums;letter-spacing:-0.5px}
+.stat-change{font-size:12px;margin-top:6px;display:flex;align-items:center;gap:4px}
+.stat-change.up{color:var(--success)}
+.stat-change.down{color:var(--danger)}
+.stat-icon{width:36px;height:36px;border-radius:var(--radius);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);border:1px solid transparent;cursor:pointer;font-size:13.5px;font-weight:500;transition:all var(--transition);white-space:nowrap;line-height:1.4}
+.btn-sm{padding:5px 10px;font-size:12px}
+.btn-primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn-primary:hover{background:var(--primary-light)}
+.btn-secondary{background:var(--surface);color:var(--text);border-color:var(--border)}
+.btn-secondary:hover{background:var(--surface2);border-color:var(--primary);color:var(--primary)}
+.btn-success{background:var(--success);color:#fff;border-color:var(--success)}
+.btn-danger{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-warning{background:var(--warning);color:#fff;border-color:var(--warning)}
+.btn-ghost{background:transparent;color:var(--text-secondary);border-color:transparent}
+.btn-ghost:hover{background:var(--surface2);color:var(--text)}
+/* ── BADGES ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:4px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em}
+.badge-success{background:var(--success-light);color:var(--success)}
+.badge-danger{background:var(--danger-light);color:var(--danger)}
+.badge-warning{background:var(--warning-light);color:var(--warning)}
+.badge-info{background:var(--info-light);color:var(--info)}
+.badge-default{background:var(--surface2);color:var(--text-secondary);border:1px solid var(--border)}
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+thead th{background:var(--surface2);padding:10px 14px;text-align:left;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-secondary);border-bottom:1px solid var(--border);white-space:nowrap;cursor:pointer;user-select:none;position:sticky;top:0;z-index:1}
+thead th:hover{color:var(--primary)}
+tbody tr{border-bottom:1px solid var(--border-light);transition:background var(--transition)}
+tbody tr:hover{background:var(--surface2)}
+tbody td{padding:11px 14px;color:var(--text);vertical-align:middle}
+tbody tr:last-child{border-bottom:none}
+/* ── FORMS ── */
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:12.5px;font-weight:500;color:var(--text-secondary);margin-bottom:6px}
+.form-control{width:100%;padding:8px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);transition:border-color var(--transition),box-shadow var(--transition);font-size:13.5px}
+.form-control:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(0,82,204,0.1)}
+.form-control:disabled{background:var(--surface2);color:var(--text-muted);cursor:not-allowed}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(9,30,66,0.54);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn 0.15s ease}
+.modal{background:var(--surface);border-radius:var(--radius-lg);box-shadow:var(--shadow-lg);width:100%;max-height:90vh;display:flex;flex-direction:column;animation:modalSlide 0.2s ease}
+@keyframes modalSlide{from{opacity:0;transform:translateY(-12px) scale(0.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.modal-sm{max-width:440px}
+.modal-md{max-width:640px}
+.modal-lg{max-width:860px}
+.modal-xl{max-width:1100px}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-title{font-size:16px;font-weight:600}
+.modal-close{width:28px;height:28px;border-radius:var(--radius);border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-secondary);transition:all var(--transition)}
+.modal-close:hover{background:var(--surface2);color:var(--text)}
+.modal-body{padding:20px;overflow-y:auto;flex:1}
+.modal-footer{padding:12px 20px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0;background:var(--surface2);border-radius:0 0 var(--radius-lg) var(--radius-lg)}
+/* ── TOAST ── */
+#toast-container{position:fixed;top:20px;right:20px;z-index:2000;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow-lg);padding:12px 16px;display:flex;align-items:flex-start;gap:10px;min-width:300px;max-width:420px;pointer-events:all;animation:toastIn 0.3s ease;border-left:4px solid var(--border)}
+.toast.success{border-color:var(--success)}
+.toast.error{border-color:var(--danger)}
+.toast.warning{border-color:var(--warning)}
+.toast.info{border-color:var(--info)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+.toast-icon{width:18px;height:18px;flex-shrink:0;margin-top:1px}
+.toast-content{}
+.toast-title{font-size:13px;font-weight:600;margin-bottom:2px}
+.toast-msg{font-size:12.5px;color:var(--text-secondary)}
+/* ── SEARCH & FILTER ── */
+.search-bar{position:relative}
+.search-bar input{padding-left:36px}
+.search-icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--text-muted);pointer-events:none}
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+/* ── PAGINATION ── */
+.pagination{display:flex;align-items:center;gap:6px;margin-top:16px;justify-content:flex-end}
+.page-btn{width:32px;height:32px;border-radius:var(--radius);border:1px solid var(--border);background:var(--surface);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all var(--transition);font-weight:500}
+.page-btn:hover{border-color:var(--primary);color:var(--primary)}
+.page-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.page-btn:disabled{opacity:0.4;cursor:not-allowed}
+/* ── PROGRESS ── */
+.progress{height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-bar{height:100%;border-radius:3px;transition:width 0.5s ease}
+/* ── CHARTS ── */
+.chart-container{position:relative;width:100%}
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--border);margin-bottom:20px}
+.tab{padding:10px 18px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--text-secondary);border-bottom:2px solid transparent;margin-bottom:-2px;transition:all var(--transition)}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--primary);border-color:var(--primary)}
+/* ── SPECIFIC COMPONENTS ── */
+.credit-score-ring{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.timeline{border-left:2px solid var(--border);padding-left:20px;position:relative}
+.timeline-item{position:relative;margin-bottom:20px}
+.timeline-item::before{content:'';position:absolute;left:-25px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--primary);border:2px solid var(--surface)}
+/* ── DASHBOARD GRID ── */
+.dashboard-grid{display:grid;grid-template-columns:2fr 1fr;gap:20px}
+.dashboard-grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+/* ── LOAN CARD ── */
+.loan-card{background:linear-gradient(135deg,var(--primary-dark) 0%,var(--primary) 100%);color:#fff;border-radius:var(--radius-lg);padding:20px;position:relative;overflow:hidden}
+.loan-card::before{content:'';position:absolute;top:-20px;right:-20px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.05)}
+/* ── LIVE FEED ── */
+.live-feed{max-height:320px;overflow-y:auto;scrollbar-width:thin}
+.feed-item{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border-light);animation:feedIn 0.4s ease}
+@keyframes feedIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.feed-item:last-child{border-bottom:none}
+.feed-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.feed-text{font-size:12.5px;color:var(--text);flex:1}
+.feed-time{font-size:11px;color:var(--text-muted);flex-shrink:0;font-family:'DM Mono',monospace}
+/* ── COLLECTIONS ── */
+.dpd-bar{display:flex;height:8px;border-radius:4px;overflow:hidden;gap:1px}
+/* ── RECEIPT ── */
+.receipt{background:#fff;border:1px solid var(--border);border-radius:var(--radius);padding:24px;font-size:12px;font-family:'DM Mono',monospace}
+.receipt-logo{text-align:center;margin-bottom:16px}
+.receipt-divider{border:none;border-top:1px dashed var(--border);margin:12px 0}
+.receipt-row{display:flex;justify-content:space-between;margin-bottom:4px}
+.receipt-total{font-weight:700;font-size:14px;border-top:2px solid #000;padding-top:8px;margin-top:8px}
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-muted)}
+/* ── RESPONSIVE ── */
+@media(max-width:1200px){.dashboard-grid{grid-template-columns:1fr}}
+@media(max-width:900px){#sidebar{width:60px}.sidebar-logo .logo-text,.nav-label,.nav-badge,.sidebar-user .user-info,.nav-section-label{display:none}}
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;background:linear-gradient(135deg,#051127 0%,#0A1E45 50%,#0D2B5E 100%);display:flex;align-items:center;justify-content:center;z-index:9999}
+.login-card{background:var(--surface);border-radius:var(--radius-lg);padding:40px;width:420px;box-shadow:var(--shadow-lg)}
+.login-logo{text-align:center;margin-bottom:32px}
+.login-logo .logo-mark{width:56px;height:56px;background:linear-gradient(135deg,var(--primary),var(--accent));border-radius:16px;display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#fff;letter-spacing:-1px;margin-bottom:12px}
+.login-logo h1{font-size:22px;font-weight:700;color:var(--text)}
+.login-logo p{font-size:13px;color:var(--text-secondary);margin-top:4px}
+/* ── KPI TICKER ── */
+.kpi-ticker{background:var(--primary-dark);color:#fff;padding:4px 24px;font-size:12px;display:flex;align-items:center;gap:24px;overflow:hidden;flex-shrink:0}
+.ticker-item{display:flex;align-items:center;gap:6px;white-space:nowrap;opacity:0.85}
+.ticker-item b{opacity:1;font-variant-numeric:tabular-nums}
+/* ── PRODUCT GRID ── */
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+.product-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;cursor:pointer;transition:all var(--transition)}
+.product-card:hover{box-shadow:var(--shadow);border-color:var(--primary);transform:translateY(-2px)}
+.product-card.selected{border-color:var(--primary);background:var(--info-light)}
+/* ── COLOR CODED ── */
+.risk-aaa{color:#00875A;font-weight:600}
+.risk-aa{color:#36B37E;font-weight:600}
+.risk-a{color:#00B8D9;font-weight:600}
+.risk-b{color:#FF8B00;font-weight:600}
+.risk-c{color:#FF5630;font-weight:600}
+.risk-d{color:#DE350B;font-weight:600}
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 20px;color:var(--text-muted)}
+.empty-state svg{width:48px;height:48px;margin-bottom:12px;opacity:0.3}
+.empty-state h3{font-size:16px;font-weight:600;color:var(--text-secondary);margin-bottom:6px}
+/* ── LOAN AMORTIZATION TABLE ── */
+.amort-table{font-size:12px}
+.amort-table td,.amort-table th{padding:7px 10px}
+/* branch performance bar */
+.branch-row{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.branch-name{font-size:13px;font-weight:500;width:90px;flex-shrink:0}
+.branch-bar-wrap{flex:1;height:8px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.branch-bar{height:100%;border-radius:4px;background:var(--primary)}
+.branch-val{font-size:12px;color:var(--text-secondary);width:70px;text-align:right;flex-shrink:0;font-family:'DM Mono',monospace}
+/* collection dpd */
+.dpd-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="logo-mark">HC</div>
+      <h1>Home Credit PH</h1>
+      <p>Master Controller System v2.0</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input class="form-control" id="login-user" value="admin" placeholder="Enter username">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-control" id="login-pass" type="password" value="admin123" placeholder="Enter password">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Role</label>
+      <select class="form-control" id="login-role">
+        <option value="sysadmin">System Administrator</option>
+        <option value="manager">Branch Manager</option>
+        <option value="officer">Loan Officer</option>
+        <option value="collector">Collector</option>
+        <option value="auditor">Auditor / Viewer</option>
+      </select>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">
+      Sign In to System
+    </button>
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:16px">Demo credentials: admin / admin123</p>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+  <!-- SIDEBAR -->
+  <nav id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">HC</div>
+      <span class="logo-text">Home Credit PH</span>
+    </div>
+    <div class="sidebar-toggle" onclick="toggleSidebar()">
+      <svg viewBox="0 0 12 12"><path d="M8 2L4 6l4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><rect x="1" y="1" width="7" height="7" rx="1.5"/><rect x="10" y="1" width="7" height="7" rx="1.5"/><rect x="1" y="10" width="7" height="7" rx="1.5"/><rect x="10" y="10" width="7" height="7" rx="1.5"/></svg>
+        <span class="nav-label">Dashboard</span>
+      </div>
+      <div class="nav-section-label">Operations</div>
+      <div class="nav-item" data-page="users" onclick="navigate('users',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M9 9a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0H2z"/></svg>
+        <span class="nav-label">Customers</span>
+        <span class="nav-badge" id="badge-users">0</span>
+      </div>
+      <div class="nav-item" data-page="loans" onclick="navigate('loans',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><rect x="1" y="3" width="16" height="12" rx="2"/><path d="M5 9h8M5 12h5" stroke="white" stroke-width="1.2" fill="none"/></svg>
+        <span class="nav-label">Loans</span>
+        <span class="nav-badge" id="badge-loans">0</span>
+      </div>
+      <div class="nav-item" data-page="payments" onclick="navigate('payments',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><circle cx="9" cy="9" r="8"/><path d="M9 5v8M6 7.5C6 6.1 7.3 5 9 5s3 1.1 3 2.5S10.7 10 9 10 6 11.1 6 12.5 7.3 14 9 14s3-1.1 3-2.5" stroke="white" stroke-width="1.2" fill="none"/></svg>
+        <span class="nav-label">Payments</span>
+      </div>
+      <div class="nav-item" data-page="collections" onclick="navigate('collections',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M9 1l2 6h6l-5 3.6 1.9 6L9 13l-4.9 3.6L6 10.6 1 7h6z"/></svg>
+        <span class="nav-label">Collections</span>
+        <span class="nav-badge" id="badge-overdue" style="background:var(--warning)">0</span>
+      </div>
+      <div class="nav-section-label">Catalog</div>
+      <div class="nav-item" data-page="products" onclick="navigate('products',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M1 1h4l2.7 8.6a1 1 0 00.95.7h7.85a1 1 0 00.98-.8L19 5H4M7 15a1 1 0 100 2 1 1 0 000-2zm10 0a1 1 0 100 2 1 1 0 000-2"/></svg>
+        <span class="nav-label">Products</span>
+      </div>
+      <div class="nav-section-label">Analytics</div>
+      <div class="nav-item" data-page="analytics" onclick="navigate('analytics',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M1 17l5-6 4 3 4-8 4 4" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="nav-label">Analytics</span>
+      </div>
+      <div class="nav-item" data-page="reports" onclick="navigate('reports',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M10 1H4a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7L10 1z"/><path d="M10 1v6h6M6 10h6M6 13h4" stroke="white" stroke-width="1.2" fill="none"/></svg>
+        <span class="nav-label">Reports</span>
+      </div>
+      <div class="nav-section-label">System</div>
+      <div class="nav-item" data-page="simulation" onclick="navigate('simulation',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><circle cx="9" cy="9" r="8"/><path d="M7 6l5 3-5 3V6z" fill="white"/></svg>
+        <span class="nav-label">Simulation</span>
+      </div>
+      <div class="nav-item" data-page="settings" onclick="navigate('settings',this)">
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="currentColor"><path d="M9 11a2 2 0 100-4 2 2 0 000 4zm6.6-1.4l1.4-1.2-1-1.7-1.8.5a5 5 0 00-1.1-.6l-.3-1.8H9.1l-.3 1.8a5 5 0 00-1.1.6l-1.8-.5-1 1.7 1.4 1.2a5 5 0 000 1.3L4.9 12l1 1.7 1.8-.5a5 5 0 001.1.6l.3 1.8h1.7l.3-1.8a5 5 0 001.1-.6l1.8.5 1-1.7-1.4-1.2a5 5 0 000-1.3z"/></svg>
+        <span class="nav-label">Settings</span>
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="sidebar-user" onclick="doLogout()">
+        <div class="user-avatar" id="user-avatar">SA</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-disp">System Admin</div>
+          <div class="user-role" id="user-role-disp">Administrator</div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+    <!-- KPI TICKER -->
+    <div class="kpi-ticker" id="kpi-ticker">
+      <span class="ticker-item">Total Portfolio: <b id="tick-portfolio">₱0</b></span>
+      <span class="ticker-item">Active Loans: <b id="tick-active">0</b></span>
+      <span class="ticker-item">Collections Today: <b id="tick-collections">₱0</b></span>
+      <span class="ticker-item">NPL Ratio: <b id="tick-npl">0.00%</b></span>
+      <span class="ticker-item">Users: <b id="tick-users">0</b></span>
+    </div>
+    <!-- HEADER -->
+    <div id="header">
+      <div>
+        <div class="header-title" id="header-title">Dashboard</div>
+      </div>
+      <div class="header-spacer"></div>
+      <div class="header-actions">
+        <div class="sim-status" id="sim-toggle" onclick="toggleSimulation()">
+          <div class="sim-dot"></div>
+          <span id="sim-label">Simulation Running</span>
+        </div>
+        <div class="btn-icon" title="Notifications" onclick="showToast('info','Notifications','No new notifications at this time.')">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1a5 5 0 00-5 5v3l-1.5 2.5h13L13 9V6a5 5 0 00-5-5zm0 14a2 2 0 01-2-2h4a2 2 0 01-2 2z"/></svg>
+          <div class="notif-dot"></div>
+        </div>
+        <div class="btn-icon" title="Refresh" onclick="refreshPage()">
+          <svg viewBox="0 0 16 16" fill="currentColor"><path d="M13.5 8A5.5 5.5 0 112.6 4.5L1 3v4h4V5.5a3.5 3.5 0 10.5 5H13.5z"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- CONTENT AREA -->
+    <div id="content">
+
+      <!-- ══════════════════════════════ DASHBOARD ══════════════════════════════ -->
+      <div class="page active" id="page-dashboard">
+        <div class="stats-grid" id="dash-stats"></div>
+        <div class="dashboard-grid">
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header">
+                <span class="card-title">📊 Portfolio Overview</span>
+                <select class="form-control" style="width:auto;font-size:12px;padding:4px 8px" id="chart-period" onchange="updatePortfolioChart()">
+                  <option value="7">Last 7 Days</option>
+                  <option value="30" selected>Last 30 Days</option>
+                  <option value="90">Last 90 Days</option>
+                </select>
+              </div>
+              <div class="card-body" style="padding:16px">
+                <div class="chart-container" style="height:220px"><canvas id="chart-portfolio"></canvas></div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">🔴 Live Activity Feed</span>
+                <span class="badge badge-success" style="font-size:10px;animation:pulse 2s infinite">● LIVE</span>
+              </div>
+              <div class="card-body" style="padding:12px 16px">
+                <div class="live-feed" id="live-feed"></div>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">📍 Loan Status Breakdown</span></div>
+              <div class="card-body">
+                <div class="chart-container" style="height:200px"><canvas id="chart-loan-status"></canvas></div>
+              </div>
+            </div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">🏢 Branch Performance</span></div>
+              <div class="card-body" id="branch-perf"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">⚠️ DPD Summary</span></div>
+              <div class="card-body" id="dpd-summary"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ CUSTOMERS ══════════════════════════════ -->
+      <div class="page" id="page-users">
+        <div class="toolbar">
+          <div class="search-bar" style="flex:1;max-width:380px">
+            <svg class="search-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M7 13A6 6 0 107 1a6 6 0 000 12zm4.2-.8l3.3 3.3-1.4 1.4-3.3-3.3A6 6 0 0011.2 12.2z"/></svg>
+            <input class="form-control" id="user-search" placeholder="Search by name, ID, phone, email..." oninput="renderUsers()">
+          </div>
+          <select class="form-control" id="user-status-filter" style="width:150px" onchange="renderUsers()">
+            <option value="">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Pending">Pending</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Blacklisted">Blacklisted</option>
+          </select>
+          <select class="form-control" id="user-risk-filter" style="width:130px" onchange="renderUsers()">
+            <option value="">All Risk Tiers</option>
+            <option value="AAA">AAA</option>
+            <option value="AA">AA</option>
+            <option value="A">A</option>
+            <option value="B">B</option>
+            <option value="C">C</option>
+            <option value="D">D</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="exportUsers()">📥 Export CSV</button>
+          <button class="btn btn-primary btn-sm" onclick="openAddUser()">+ Add Customer</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Customers <span id="user-count-label" style="font-size:12px;color:var(--text-secondary);font-weight:400"></span></span>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn btn-sm btn-secondary" onclick="generateBulkUsers(10)">+ Generate 10</button>
+              <button class="btn btn-sm btn-secondary" onclick="generateBulkUsers(50)">+ Generate 50</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Customer ID</th>
+                  <th>Name</th>
+                  <th>Contact</th>
+                  <th>Credit Score</th>
+                  <th>Risk Tier</th>
+                  <th>Status</th>
+                  <th>Active Loans</th>
+                  <th>Registered</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="user-table-body"></tbody>
+            </table>
+          </div>
+          <div style="padding:12px 20px;border-top:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12.5px;color:var(--text-secondary)" id="user-pagination-info"></span>
+            <div class="pagination" id="user-pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ LOANS ══════════════════════════════ -->
+      <div class="page" id="page-loans">
+        <div class="toolbar">
+          <div class="search-bar" style="flex:1;max-width:340px">
+            <svg class="search-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M7 13A6 6 0 107 1a6 6 0 000 12zm4.2-.8l3.3 3.3-1.4 1.4-3.3-3.3A6 6 0 0011.2 12.2z"/></svg>
+            <input class="form-control" id="loan-search" placeholder="Search by Loan ID, Customer..." oninput="renderLoans()">
+          </div>
+          <select class="form-control" id="loan-status-filter" style="width:160px" onchange="renderLoans()">
+            <option value="">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Pending">Pending</option>
+            <option value="Overdue">Overdue</option>
+            <option value="Defaulted">Defaulted</option>
+            <option value="Paid">Paid</option>
+          </select>
+          <button class="btn btn-secondary btn-sm" onclick="exportLoans()">📥 Export</button>
+          <button class="btn btn-primary btn-sm" onclick="openNewLoan()">+ New Loan</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Loan Accounts <span id="loan-count-label" style="font-size:12px;color:var(--text-secondary);font-weight:400"></span></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Loan ID</th>
+                  <th>Customer</th>
+                  <th>Product</th>
+                  <th>Amount</th>
+                  <th>Balance</th>
+                  <th>Monthly</th>
+                  <th>Status</th>
+                  <th>DPD</th>
+                  <th>Next Due</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="loan-table-body"></tbody>
+            </table>
+          </div>
+          <div style="padding:12px 20px;border-top:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12.5px;color:var(--text-secondary)" id="loan-pagination-info"></span>
+            <div class="pagination" id="loan-pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ PAYMENTS ══════════════════════════════ -->
+      <div class="page" id="page-payments">
+        <div class="toolbar">
+          <div class="search-bar" style="flex:1;max-width:340px">
+            <svg class="search-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M7 13A6 6 0 107 1a6 6 0 000 12zm4.2-.8l3.3 3.3-1.4 1.4-3.3-3.3A6 6 0 0011.2 12.2z"/></svg>
+            <input class="form-control" id="pay-search" placeholder="Search payments..." oninput="renderPayments()">
+          </div>
+          <select class="form-control" id="pay-method-filter" style="width:160px" onchange="renderPayments()">
+            <option value="">All Methods</option>
+            <option value="Cash">Cash</option>
+            <option value="GCash">GCash</option>
+            <option value="Maya">Maya</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Auto-Debit">Auto-Debit</option>
+          </select>
+          <button class="btn btn-primary btn-sm" onclick="openPostPayment()">+ Post Payment</button>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Payment Transactions <span id="pay-count-label" style="font-size:12px;color:var(--text-secondary);font-weight:400"></span></span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>OR Number</th>
+                  <th>Date / Time</th>
+                  <th>Customer</th>
+                  <th>Loan ID</th>
+                  <th>Amount</th>
+                  <th>Method</th>
+                  <th>Allocated To</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="pay-table-body"></tbody>
+            </table>
+          </div>
+          <div style="padding:12px 20px;border-top:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12.5px;color:var(--text-secondary)" id="pay-pagination-info"></span>
+            <div class="pagination" id="pay-pagination"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ COLLECTIONS ══════════════════════════════ -->
+      <div class="page" id="page-collections">
+        <div class="stats-grid" id="coll-stats"></div>
+        <div class="dashboard-grid">
+          <div>
+            <div class="card">
+              <div class="card-header">
+                <span class="card-title">🔔 Overdue Accounts</span>
+                <select class="form-control" style="width:auto;font-size:12px;padding:4px 8px" id="coll-dpd-filter" onchange="renderCollections()">
+                  <option value="">All DPD</option>
+                  <option value="1-30">1–30 DPD</option>
+                  <option value="31-60">31–60 DPD</option>
+                  <option value="61-90">61–90 DPD</option>
+                  <option value="90+">90+ DPD</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th>Loan ID</th><th>Customer</th><th>DPD</th><th>Overdue Amt</th><th>Last Contact</th><th>Action</th></tr></thead>
+                  <tbody id="coll-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">📊 DPD Aging Buckets</span></div>
+              <div class="card-body"><div class="chart-container" style="height:200px"><canvas id="chart-dpd"></canvas></div></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">📋 Collection Notes</span></div>
+              <div class="card-body" id="coll-notes-list" style="max-height:260px;overflow-y:auto"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ PRODUCTS ══════════════════════════════ -->
+      <div class="page" id="page-products">
+        <div class="toolbar">
+          <div class="search-bar" style="flex:1;max-width:340px">
+            <svg class="search-icon" viewBox="0 0 16 16" fill="currentColor"><path d="M7 13A6 6 0 107 1a6 6 0 000 12zm4.2-.8l3.3 3.3-1.4 1.4-3.3-3.3A6 6 0 0011.2 12.2z"/></svg>
+            <input class="form-control" id="prod-search" placeholder="Search products..." oninput="renderProducts()">
+          </div>
+          <select class="form-control" id="prod-cat-filter" style="width:160px" onchange="renderProducts()">
+            <option value="">All Categories</option>
+            <option value="Smartphones">Smartphones</option>
+            <option value="Laptops">Laptops</option>
+            <option value="Tablets">Tablets</option>
+            <option value="Appliances">Appliances</option>
+          </select>
+        </div>
+        <div class="product-grid" id="product-grid"></div>
+      </div>
+
+      <!-- ══════════════════════════════ ANALYTICS ══════════════════════════════ -->
+      <div class="page" id="page-analytics">
+        <div class="dashboard-grid-3" style="margin-bottom:20px">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Credit Score Distribution</span></div>
+            <div class="card-body"><div class="chart-container" style="height:200px"><canvas id="chart-credit-dist"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Payment Method Mix</span></div>
+            <div class="card-body"><div class="chart-container" style="height:200px"><canvas id="chart-pay-mix"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Employment Distribution</span></div>
+            <div class="card-body"><div class="chart-container" style="height:200px"><canvas id="chart-employ"></canvas></div></div>
+          </div>
+        </div>
+        <div class="dashboard-grid">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Monthly Disbursements & Collections</span></div>
+            <div class="card-body"><div class="chart-container" style="height:240px"><canvas id="chart-disbursement"></canvas></div></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Top Products by Loan Volume</span></div>
+            <div class="card-body" id="top-products-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ REPORTS ══════════════════════════════ -->
+      <div class="page" id="page-reports">
+        <div class="dashboard-grid-3">
+          <div class="card" style="cursor:pointer" onclick="generateReport('portfolio')">
+            <div class="card-body" style="text-align:center;padding:32px 20px">
+              <div style="font-size:36px;margin-bottom:12px">📋</div>
+              <div style="font-size:15px;font-weight:600;margin-bottom:6px">Portfolio Report</div>
+              <div style="font-size:12px;color:var(--text-secondary)">Full loan portfolio summary with NPL, PAR, and collection efficiency metrics</div>
+              <button class="btn btn-primary btn-sm" style="margin-top:16px">Generate Report</button>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('collections')">
+            <div class="card-body" style="text-align:center;padding:32px 20px">
+              <div style="font-size:36px;margin-bottom:12px">💼</div>
+              <div style="font-size:15px;font-weight:600;margin-bottom:6px">Collections Report</div>
+              <div style="font-size:12px;color:var(--text-secondary)">Aging analysis, collector performance, and recovery rates</div>
+              <button class="btn btn-primary btn-sm" style="margin-top:16px">Generate Report</button>
+            </div>
+          </div>
+          <div class="card" style="cursor:pointer" onclick="generateReport('bsp')">
+            <div class="card-body" style="text-align:center;padding:32px 20px">
+              <div style="font-size:36px;margin-bottom:12px">🏦</div>
+              <div style="font-size:15px;font-weight:600;margin-bottom:6px">BSP Regulatory Report</div>
+              <div style="font-size:12px;color:var(--text-secondary)">Bangko Sentral ng Pilipinas compliance metrics and capital adequacy</div>
+              <button class="btn btn-primary btn-sm" style="margin-top:16px">Generate Report</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:20px" id="report-output-card" style="display:none">
+          <div class="card-header"><span class="card-title" id="report-title">Report</span><button class="btn btn-sm btn-secondary" onclick="exportReport()">📥 Export CSV</button></div>
+          <div class="card-body" id="report-output"></div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ SIMULATION ══════════════════════════════ -->
+      <div class="page" id="page-simulation">
+        <div class="dashboard-grid">
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">⚙️ Simulation Controls</span></div>
+              <div class="card-body">
+                <div class="form-row" style="margin-bottom:16px">
+                  <div class="form-group"><label class="form-label">User Generation Rate (per sec)</label><input class="form-control" type="number" id="sim-user-rate" value="1" min="0" max="10"></div>
+                  <div class="form-group"><label class="form-label">Loan Application Rate (per 5s)</label><input class="form-control" type="number" id="sim-loan-rate" value="1" min="0" max="5"></div>
+                </div>
+                <div class="form-row" style="margin-bottom:16px">
+                  <div class="form-group"><label class="form-label">On-Time Payment Probability</label><input class="form-control" type="range" id="sim-ontime" value="75" min="0" max="100" oninput="document.getElementById('sim-ontime-v').textContent=this.value+'%'"><small id="sim-ontime-v" style="color:var(--text-secondary)">75%</small></div>
+                  <div class="form-group"><label class="form-label">Default Probability</label><input class="form-control" type="range" id="sim-default" value="5" min="0" max="30" oninput="document.getElementById('sim-default-v').textContent=this.value+'%'"><small id="sim-default-v" style="color:var(--text-secondary)">5%</small></div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Economic Scenario</label>
+                  <select class="form-control" id="sim-scenario" onchange="applyScenario()">
+                    <option value="normal">Normal Operations</option>
+                    <option value="growth">Rapid Growth Mode</option>
+                    <option value="crisis">Financial Crisis</option>
+                    <option value="tightening">Regulatory Tightening</option>
+                  </select>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:8px">
+                  <button class="btn btn-success" onclick="startSimulation()" id="btn-start-sim">▶ Start</button>
+                  <button class="btn btn-warning" onclick="pauseSimulation()" id="btn-pause-sim">⏸ Pause</button>
+                  <button class="btn btn-danger" onclick="resetSimulation()">⟳ Reset</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">📈 Real-time Simulation Chart</span></div>
+              <div class="card-body"><div class="chart-container" style="height:250px"><canvas id="chart-sim"></canvas></div></div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">📊 Simulation Stats</span></div>
+              <div class="card-body" id="sim-stats-panel"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">📝 Event Log</span></div>
+              <div class="card-body" style="padding:8px 12px;max-height:320px;overflow-y:auto" id="sim-event-log"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════ SETTINGS ══════════════════════════════ -->
+      <div class="page" id="page-settings">
+        <div class="dashboard-grid">
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">🏢 Company Settings</span></div>
+              <div class="card-body">
+                <div class="form-group"><label class="form-label">Company Name</label><input class="form-control" value="Home Credit Philippines, Inc."></div>
+                <div class="form-row">
+                  <div class="form-group"><label class="form-label">Base Interest Rate (%)</label><input class="form-control" type="number" id="set-base-rate" value="2.5" step="0.1"></div>
+                  <div class="form-group"><label class="form-label">Max Loan Term (months)</label><input class="form-control" type="number" id="set-max-term" value="36"></div>
+                </div>
+                <div class="form-row">
+                  <div class="form-group"><label class="form-label">Late Fee (₱)</label><input class="form-control" type="number" id="set-late-fee" value="200"></div>
+                  <div class="form-group"><label class="form-label">Grace Period (days)</label><input class="form-control" type="number" id="set-grace" value="3"></div>
+                </div>
+                <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">👤 User Management</span></div>
+              <div class="card-body" id="settings-users"></div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:20px">
+              <div class="card-header"><span class="card-title">🗄️ Database Stats</span></div>
+              <div class="card-body" id="db-stats"></div>
+            </div>
+            <div class="card">
+              <div class="card-header"><span class="card-title">🏦 Branch Management</span></div>
+              <div class="card-body" id="branch-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app -->
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- MODALS CONTAINER -->
+<div id="modals"></div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// HOME CREDIT MASTER CONTROLLER SYSTEM v2.0
+// Full JS Engine
+// ══════════════════════════════════════════════════════════════════
+
+// ── DATA STORE ──
+const DB = {
+  users: [],
+  loans: [],
+  payments: [],
+  products: [],
+  settings: { baseRate: 2.5, maxTerm: 36, lateFee: 200, grace: 3 },
+  stats: { totalDisbursed: 0, totalCollected: 0, totalUsers: 0 },
+  simTick: 0,
+  simRunning: false,
+  simTimer: null,
+  paymentTimer: null,
+  charts: {}
+};
+
+const BRANCHES = ['Makati Main','Quezon City','Manila Central','Cebu','Davao','Iloilo','Cagayan de Oro','Baguio','Pasig','Taguig'];
+const REGIONS = ['Metro Manila','Cebu','Davao','Iloilo','Cagayan de Oro','Baguio','Batangas','Pampanga'];
+const FIRST_NAMES = ['Maria','Jose','Juan','Ana','Marco','Kristine','Michael','Sandra','Ryan','Christine','Paolo','Maricel','Francis','Roselyn','Carlo','Jasmine','Mark','Lena','Dennis','Aileen','Bryan','Jenny','Roel','Cynthia','Nico','Pamela','Arvin','Teresita','Glenn','Rowena'];
+const LAST_NAMES = ['Santos','Reyes','Cruz','Garcia','Bautista','Dela Cruz','Ramos','Mendoza','Torres','Gonzales','Flores','Rivera','Lopez','Morales','Aquino','Guevarra','Villanueva','Castillo','Hernandez','Diaz','Soriano','Aguilar','Domingo','Santiago','Pascual'];
+const PAY_METHODS = ['Cash','GCash','Maya','Bank Transfer','Auto-Debit','Payroll Deduction','7-Eleven','Cebuana'];
+
+// ── PRODUCTS (from uploaded catalog) ──
+const PRODUCTS_DATA = [
+  // SMARTPHONES
+  {id:'P001',name:'Samsung Galaxy S26 Ultra 5G 256GB',cat:'Smartphones',brand:'Samsung',price:86990,minDP:10,maxTerm:24,rate:2.5,stock:45},
+  {id:'P002',name:'Samsung Galaxy S25 Ultra 512GB',cat:'Smartphones',brand:'Samsung',price:78190,minDP:10,maxTerm:24,rate:2.5,stock:60},
+  {id:'P003',name:'iPhone 17 Pro 256GB',cat:'Smartphones',brand:'Apple',price:79990,minDP:15,maxTerm:18,rate:2.2,stock:80},
+  {id:'P004',name:'iPhone 17 Air 256GB',cat:'Smartphones',brand:'Apple',price:72990,minDP:15,maxTerm:18,rate:2.2,stock:90},
+  {id:'P005',name:'iPhone 17 128GB',cat:'Smartphones',brand:'Apple',price:57990,minDP:10,maxTerm:18,rate:2.5,stock:120},
+  {id:'P006',name:'iPhone 17e 128GB',cat:'Smartphones',brand:'Apple',price:44990,minDP:10,maxTerm:18,rate:2.5,stock:100},
+  {id:'P007',name:'Samsung Galaxy A55 5G 8GB+256GB',cat:'Smartphones',brand:'Samsung',price:24990,minDP:10,maxTerm:12,rate:2.8,stock:200},
+  {id:'P008',name:'Xiaomi 17 12GB+512GB',cat:'Smartphones',brand:'Xiaomi',price:55999,minDP:10,maxTerm:18,rate:2.5,stock:70},
+  {id:'P009',name:'OPPO Reno14 5G 12GB+512GB',cat:'Smartphones',brand:'OPPO',price:34999,minDP:10,maxTerm:12,rate:2.8,stock:90},
+  {id:'P010',name:'Vivo V70 5G 8GB+256GB',cat:'Smartphones',brand:'Vivo',price:29999,minDP:10,maxTerm:12,rate:2.8,stock:100},
+  {id:'P011',name:'Samsung Galaxy Z Fold7',cat:'Smartphones',brand:'Samsung',price:120990,minDP:20,maxTerm:24,rate:2.2,stock:30},
+  {id:'P012',name:'Samsung Galaxy Z Flip6 12GB+512GB',cat:'Smartphones',brand:'Samsung',price:60997,minDP:15,maxTerm:18,rate:2.5,stock:55},
+  // LAPTOPS
+  {id:'P013',name:'Lenovo ThinkBook 16 Gen 7 AMD',cat:'Laptops',brand:'Lenovo',price:42811,minDP:10,maxTerm:18,rate:2.5,stock:80},
+  {id:'P014',name:'Lenovo Legion 5a Gen 11 RTX 5060',cat:'Laptops',brand:'Lenovo',price:109352,minDP:15,maxTerm:24,rate:2.2,stock:40},
+  {id:'P015',name:'Dell Inspiron 15 3520 Intel i5',cat:'Laptops',brand:'Dell',price:35990,minDP:10,maxTerm:18,rate:2.5,stock:90},
+  {id:'P016',name:'Dell XPS 13 9350',cat:'Laptops',brand:'Dell',price:105900,minDP:20,maxTerm:24,rate:2.2,stock:25},
+  {id:'P017',name:'HP Pavilion 15 Intel i5',cat:'Laptops',brand:'HP',price:38990,minDP:10,maxTerm:18,rate:2.5,stock:110},
+  {id:'P018',name:'ASUS VivoBook 15 OLED',cat:'Laptops',brand:'ASUS',price:44990,minDP:10,maxTerm:18,rate:2.5,stock:75},
+  {id:'P019',name:'MSI Modern 14 Intel i5',cat:'Laptops',brand:'MSI',price:35995,minDP:10,maxTerm:18,rate:2.5,stock:60},
+  {id:'P020',name:'Razer Blade 14 RTX 5060',cat:'Laptops',brand:'Razer',price:149900,minDP:25,maxTerm:24,rate:2.0,stock:20},
+  {id:'P021',name:'MacBook Air M5 13"',cat:'Laptops',brand:'Apple',price:72990,minDP:15,maxTerm:24,rate:2.2,stock:65},
+  {id:'P022',name:'MacBook Pro M5 14"',cat:'Laptops',brand:'Apple',price:109990,minDP:20,maxTerm:24,rate:2.2,stock:35},
+  // TABLETS
+  {id:'P023',name:'iPad Pro Wi-Fi 11"',cat:'Tablets',brand:'Apple',price:72990,minDP:15,maxTerm:18,rate:2.5,stock:50},
+  {id:'P024',name:'iPad Air Wi-Fi',cat:'Tablets',brand:'Apple',price:42990,minDP:10,maxTerm:18,rate:2.5,stock:70},
+  {id:'P025',name:'iPad Standard Wi-Fi',cat:'Tablets',brand:'Apple',price:24990,minDP:10,maxTerm:12,rate:2.8,stock:90},
+  {id:'P026',name:'Samsung Galaxy Tab S11 Ultra',cat:'Tablets',brand:'Samsung',price:85990,minDP:15,maxTerm:18,rate:2.5,stock:30},
+  {id:'P027',name:'Samsung Galaxy Tab A9+ Wi-Fi',cat:'Tablets',brand:'Samsung',price:14990,minDP:10,maxTerm:12,rate:3.0,stock:120},
+  // APPLIANCES
+  {id:'P028',name:'Samsung Inverter Ref 2-door',cat:'Appliances',brand:'Samsung',price:22990,minDP:10,maxTerm:18,rate:2.8,stock:40},
+  {id:'P029',name:'LG Washer 8kg Front Load',cat:'Appliances',brand:'LG',price:29990,minDP:10,maxTerm:18,rate:2.8,stock:35},
+  {id:'P030',name:'Condura 1HP Split-type Aircon',cat:'Appliances',brand:'Condura',price:18990,minDP:10,maxTerm:18,rate:3.0,stock:50},
+];
+
+// ── PAGINATION STATE ──
+const PAGES = { users: 1, loans: 1, payments: 1 };
+const PER_PAGE = 20;
+
+// ── CURRENT USER ──
+let currentUser = { name: 'System Admin', role: 'sysadmin', avatar: 'SA' };
+
+// ═══════════════ AUTH ═══════════════
+function doLogin() {
+  const user = document.getElementById('login-user').value;
+  const pass = document.getElementById('login-pass').value;
+  const role = document.getElementById('login-role').value;
+  if (!user || !pass) { showToast('error','Login Failed','Please enter credentials.'); return; }
+  const roleNames = {sysadmin:'System Administrator',manager:'Branch Manager',officer:'Loan Officer',collector:'Collector',auditor:'Auditor'};
+  currentUser = { name: user.charAt(0).toUpperCase()+user.slice(1)+' User', role, avatar: user.substring(0,2).toUpperCase() };
+  document.getElementById('user-avatar').textContent = currentUser.avatar;
+  document.getElementById('user-name-disp').textContent = currentUser.name;
+  document.getElementById('user-role-disp').textContent = roleNames[role]||role;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  initSystem();
+  showToast('success','Welcome!','Logged in as '+roleNames[role]);
+}
+
+function doLogout() {
+  if (confirm('Sign out?')) { location.reload(); }
+}
+
+// ═══════════════ NAVIGATION ═══════════════
+function navigate(page, el) {
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  const pg = document.getElementById('page-'+page);
+  if (pg) pg.classList.add('active');
+  document.getElementById('header-title').textContent = el ? el.querySelector('.nav-label')?.textContent || page : page;
+  onPageLoad(page);
+}
+
+function onPageLoad(page) {
+  if (page==='dashboard') renderDashboard();
+  else if (page==='users') renderUsers();
+  else if (page==='loans') renderLoans();
+  else if (page==='payments') renderPayments();
+  else if (page==='collections') renderCollections();
+  else if (page==='products') renderProducts();
+  else if (page==='analytics') renderAnalytics();
+  else if (page==='reports') renderReportsPage();
+  else if (page==='simulation') renderSimulationPage();
+  else if (page==='settings') renderSettings();
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+function refreshPage() {
+  const active = document.querySelector('.nav-item.active');
+  if (active) onPageLoad(active.dataset.page);
+}
+
+// ═══════════════ INIT ═══════════════
+function initSystem() {
+  DB.products = PRODUCTS_DATA;
+  generateInitialData();
+  renderDashboard();
+  startSimulation();
+  updateTickerBar();
+  setInterval(updateTickerBar, 3000);
+}
+
+function generateInitialData() {
+  // Generate 80 seed users
+  for (let i=0;i<80;i++) generateUser();
+  // Generate loans for ~60% of users
+  const eligible = DB.users.filter(u=>u.creditScore>=500&&u.status==='Active');
+  const loanCount = Math.floor(eligible.length * 0.6);
+  for (let i=0;i<loanCount;i++) {
+    if (eligible[i]) generateLoan(eligible[i]);
+  }
+  // Generate some payments
+  DB.loans.forEach(l => {
+    const paidMonths = randInt(0, Math.floor(l.terms/2));
+    for (let m=0;m<paidMonths;m++) generatePayment(l);
+  });
+  updateBadges();
+}
+
+// ═══════════════ GENERATORS ═══════════════
+let userIdSeq=1, loanIdSeq=1, payIdSeq=1, orSeq=1;
+
+function generateUser(silent=true) {
+  const fn = pick(FIRST_NAMES), ln = pick(LAST_NAMES);
+  const score = Math.max(300, Math.min(850, Math.round(normalRand(620,120))));
+  const income = Math.round((15000+Math.random()*85000)/100)*100;
+  const user = {
+    id: 'HC-PH-'+ String(userIdSeq++).padStart(6,'0'),
+    fullName: fn+' '+ln,
+    firstName: fn, lastName: ln,
+    dob: randDate(1960,2000),
+    gender: Math.random()>0.5?'Male':'Female',
+    civilStatus: pick(['Single','Married','Widowed','Separated']),
+    email: fn.toLowerCase()+'.'+ln.toLowerCase()+Math.floor(Math.random()*999)+'@email.com',
+    mobile: '+63-9'+randInt(10,99)+'-'+randInt(100,999)+'-'+randInt(1000,9999),
+    address: randInt(1,999)+' '+pick(['Rizal','Mabini','del Pilar','Bonifacio','Quezon'])
+              +' St, '+pick(['Barangay '+randInt(1,200)])
+              +', '+pick(REGIONS),
+    employment: {
+      status: pick(['Employed','Self-Employed','OFW','Retired','Unemployed']),
+      employer: pick(['BPO Corp','Jollibee Foods','SM Retail','PLDT','Meralco','Globe','Ayala','ICTSI','Private Business','Freelancer']),
+      monthlyIncome: income,
+      payDay: pick([5,15,30])
+    },
+    creditScore: score,
+    riskTier: scoreToRisk(score),
+    fraudScore: Math.round(Math.random()*30),
+    status: Math.random()<0.05?'Pending':Math.random()<0.02?'Suspended':'Active',
+    branch: pick(BRANCHES),
+    registeredAt: randDate(2021,2025),
+    activeLoans: 0,
+    totalBorrowed: 0,
+    tags: [],
+    notes: []
+  };
+  DB.users.push(user);
+  if (!silent) {
+    addFeedItem('🆕',`New customer: <b>${user.fullName}</b> registered at ${user.branch}`,'info');
+    updateBadges();
+  }
+  return user;
+}
+
+function generateLoan(user, productOverride=null) {
+  const prod = productOverride || pick(DB.products);
+  const eligibility = calcEligibility(user);
+  if (!eligibility.approved) return null;
+  const dp = Math.round(prod.price * (prod.minDP/100));
+  const financed = prod.price - dp;
+  const term = pick([6,9,12,18,24].filter(t=>t<=prod.maxTerm));
+  const rate = prod.rate || eligibility.rate;
+  const monthly = calcMonthly(financed, rate, term);
+  const total = monthly * term;
+  const dueDay = pick([5,15,25]);
+  const origDate = randDate(2023,2025);
+  const dpd = Math.random()<0.2?randInt(1,90):0;
+  const loan = {
+    id: 'LN-'+String(loanIdSeq++).padStart(6,'0'),
+    userId: user.id,
+    customerName: user.fullName,
+    product: prod.name,
+    productId: prod.id,
+    category: prod.cat,
+    itemPrice: prod.price,
+    downPayment: dp,
+    financed: financed,
+    term: term,
+    rate: rate,
+    monthly: monthly,
+    totalReceivable: total,
+    balance: Math.round(financed * (0.3 + Math.random()*0.7)),
+    totalPaid: 0,
+    status: dpd>60?'Overdue':dpd>0?'Overdue':'Active',
+    dpd: dpd,
+    dueDay: dueDay,
+    nextDue: nextDueDate(dueDay),
+    disbursedAt: origDate,
+    branch: user.branch,
+    collector: dpd>30?pick(['Maria C.','Jose R.','Ana T.','Mark B.']):null,
+    notes: []
+  };
+  if (Math.random()<0.03) loan.status='Defaulted';
+  if (Math.random()<0.05) loan.status='Paid', loan.balance=0;
+  DB.loans.push(loan);
+  user.activeLoans++;
+  user.totalBorrowed += financed;
+  DB.stats.totalDisbursed += financed;
+  return loan;
+}
+
+function generatePayment(loan) {
+  if (!loan || loan.balance <= 0) return null;
+  const amt = loan.monthly;
+  const method = pick(PAY_METHODS);
+  const pay = {
+    id: 'OR-'+String(orSeq++).padStart(7,'0'),
+    loanId: loan.id,
+    userId: loan.userId,
+    customerName: loan.customerName,
+    amount: amt,
+    method: method,
+    principal: amt*0.7,
+    interest: amt*0.25,
+    fees: amt*0.05,
+    date: new Date(),
+    branch: loan.branch,
+    teller: pick(['Teller 1','Teller 2','System'])
+  };
+  loan.totalPaid += amt;
+  loan.balance = Math.max(0, loan.balance - amt*0.7);
+  DB.payments.push(pay);
+  DB.stats.totalCollected += amt;
+  if (loan.balance <= 0) { loan.status='Paid'; loan.dpd=0; }
+  return pay;
+}
+
+// ═══════════════ CALCULATIONS ═══════════════
+function calcEligibility(user) {
+  const s = user.creditScore, inc = user.employment.monthlyIncome;
+  let maxAmt, rate;
+  if (s>=750) { maxAmt=inc*5; rate=1.99; }
+  else if (s>=650) { maxAmt=inc*3; rate=2.5; }
+  else if (s>=550) { maxAmt=inc*2; rate=3.0; }
+  else { maxAmt=inc*1; rate=4.0; }
+  return { approved:s>=500, maxAmount:maxAmt, rate };
+}
+
+function calcMonthly(principal, rate, term) {
+  const r = rate/100;
+  return Math.round((principal*(r*(1+r)**term))/((1+r)**term-1));
+}
+
+function scoreToRisk(s) {
+  if (s>=800) return 'AAA';
+  if (s>=720) return 'AA';
+  if (s>=640) return 'A';
+  if (s>=560) return 'B';
+  if (s>=480) return 'C';
+  return 'D';
+}
+
+// ═══════════════ SIMULATION ENGINE ═══════════════
+function startSimulation() {
+  if (DB.simRunning) return;
+  DB.simRunning = true;
+  const simEl = document.getElementById('sim-toggle');
+  const label = document.getElementById('sim-label');
+  if (simEl) simEl.classList.remove('paused');
+  if (label) label.textContent = 'Simulation Running';
+  DB.simTimer = setInterval(simTick, 1000);
+  DB.paymentTimer = setInterval(paymentTick, 2500);
+}
+
+function pauseSimulation() {
+  DB.simRunning = false;
+  clearInterval(DB.simTimer);
+  clearInterval(DB.paymentTimer);
+  const simEl = document.getElementById('sim-toggle');
+  const label = document.getElementById('sim-label');
+  if (simEl) simEl.classList.add('paused');
+  if (label) label.textContent = 'Simulation Paused';
+  showToast('warning','Simulation','Simulation paused.');
+}
+
+function toggleSimulation() {
+  DB.simRunning ? pauseSimulation() : startSimulation();
+}
+
+function resetSimulation() {
+  pauseSimulation();
+  DB.users=[]; DB.loans=[]; DB.payments=[];
+  userIdSeq=1; loanIdSeq=1; payIdSeq=1; orSeq=1;
+  DB.stats = {totalDisbursed:0,totalCollected:0,totalUsers:0};
+  document.getElementById('live-feed').innerHTML='';
+  generateInitialData();
+  renderDashboard();
+  showToast('info','Reset','Simulation data reset.');
+}
+
+function simTick() {
+  DB.simTick++;
+  const rate = parseInt(document.getElementById('sim-user-rate')?.value||1);
+  for (let i=0;i<rate;i++) generateUser(false);
+
+  // Loan applications every 3 ticks
+  if (DB.simTick % 3 === 0) {
+    const lRate = parseInt(document.getElementById('sim-loan-rate')?.value||1);
+    const eligible = DB.users.filter(u=>u.status==='Active'&&u.creditScore>=500&&u.activeLoans<3);
+    const targets = eligible.sort(()=>Math.random()-0.5).slice(0,lRate);
+    targets.forEach(u => {
+      const loan = generateLoan(u);
+      if (loan) addFeedItem('💳',`Loan <b>${loan.id}</b> approved for <b>${u.fullName}</b> — ₱${fmt(loan.financed)}`,'success');
+    });
+  }
+
+  // Update overdue DPD
+  if (DB.simTick % 5 === 0) {
+    DB.loans.filter(l=>l.status==='Active'||l.status==='Overdue').forEach(l=>{
+      if (Math.random()<0.15) {
+        l.dpd = Math.min(l.dpd+1, 120);
+        if (l.dpd>0) l.status='Overdue';
+        if (l.dpd>90) l.status='Defaulted';
+      }
+    });
+    updateBadges();
+    if (document.getElementById('page-dashboard').classList.contains('active')) updateDashStats();
+  }
+
+  updateTickerBar();
+  updateSimStats();
+}
+
+function paymentTick() {
+  const ontime = parseInt(document.getElementById('sim-ontime')?.value||75)/100;
+  const dueLoans = DB.loans.filter(l=>(l.status==='Active'||l.status==='Overdue')&&l.balance>0);
+  const sample = dueLoans.sort(()=>Math.random()-0.5).slice(0, Math.max(1, Math.floor(dueLoans.length*0.05)));
+  sample.forEach(loan => {
+    if (Math.random()<ontime) {
+      const pay = generatePayment(loan);
+      if (pay) {
+        loan.dpd = Math.max(0, loan.dpd-5);
+        if (loan.dpd===0) loan.status='Active';
+        const user = DB.users.find(u=>u.id===loan.userId);
+        if (user && Math.random()<0.3) addFeedItem('💰',`Payment ₱${fmt(pay.amount)} received from <b>${pay.customerName}</b> via ${pay.method}`,'success');
+      }
+    }
+  });
+}
+
+function applyScenario() {
+  const s = document.getElementById('sim-scenario').value;
+  const rates = {normal:{user:1,loan:1,ontime:75,def:5},growth:{user:3,loan:2,ontime:80,def:3},crisis:{user:0,loan:0,ontime:40,def:25},tightening:{user:1,loan:0,ontime:70,def:8}};
+  const r = rates[s];
+  if (!r) return;
+  if (document.getElementById('sim-user-rate')) document.getElementById('sim-user-rate').value=r.user;
+  if (document.getElementById('sim-loan-rate')) document.getElementById('sim-loan-rate').value=r.loan;
+  if (document.getElementById('sim-ontime')) { document.getElementById('sim-ontime').value=r.ontime; document.getElementById('sim-ontime-v').textContent=r.ontime+'%'; }
+  if (document.getElementById('sim-default')) { document.getElementById('sim-default').value=r.def; document.getElementById('sim-default-v').textContent=r.def+'%'; }
+  showToast('info','Scenario Applied',s.charAt(0).toUpperCase()+s.slice(1)+' mode activated.');
+  addSimLog('⚙️ Scenario changed to: '+s);
+}
+
+// ═══════════════ DASHBOARD ═══════════════
+function renderDashboard() {
+  updateDashStats();
+  renderPortfolioChart();
+  renderLoanStatusChart();
+  renderBranchPerf();
+  renderDPDSummary();
+}
+
+function updateDashStats() {
+  const activeLoans = DB.loans.filter(l=>l.status==='Active'||l.status==='Overdue');
+  const overdueLoans = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+  const totalBalance = DB.loans.reduce((a,l)=>a+l.balance,0);
+  const npl = DB.loans.length ? ((overdueLoans.length/DB.loans.length)*100).toFixed(2) : '0.00';
+  const todayCol = DB.payments.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.amount,0);
+
+  const stats = [
+    {label:'Total Customers',value:DB.users.length.toLocaleString(),icon:'👥',color:'#DEEBFF',change:'+'+Math.floor(DB.users.length*0.05)+' this week',dir:'up'},
+    {label:'Active Loans',value:activeLoans.length.toLocaleString(),icon:'📋',color:'#E3FCEF',change:'+'+Math.floor(activeLoans.length*0.03)+' today',dir:'up'},
+    {label:'Total Portfolio',value:'₱'+fmtB(totalBalance),icon:'💰',color:'#EAE6FF',change:'NPL: '+npl+'%',dir:parseFloat(npl)>5?'down':'up'},
+    {label:'Collections Today',value:'₱'+fmtB(todayCol),icon:'✅',color:'#E3FCEF',change:'₱'+fmtB(DB.stats.totalCollected)+' total',dir:'up'},
+    {label:'Overdue Accounts',value:overdueLoans.length.toLocaleString(),icon:'⚠️',color:'#FFFAE6',change:npl+'% NPL ratio',dir:parseFloat(npl)>5?'down':'up'},
+    {label:'Total Disbursed',value:'₱'+fmtB(DB.stats.totalDisbursed),icon:'🏦',color:'#DEEBFF',change:'Lifetime',dir:'up'},
+  ];
+
+  const el = document.getElementById('dash-stats');
+  if (!el) return;
+  el.innerHTML = stats.map(s=>`
+    <div class="stat-card">
+      <div class="stat-icon" style="background:${s.color};font-size:18px">${s.icon}</div>
+      <div class="stat-label">${s.label}</div>
+      <div class="stat-value">${s.value}</div>
+      <div class="stat-change ${s.dir}">${s.dir==='up'?'▲':'▼'} ${s.change}</div>
+    </div>
+  `).join('');
+}
+
+function renderPortfolioChart() {
+  const ctx = document.getElementById('chart-portfolio');
+  if (!ctx) return;
+  if (DB.charts.portfolio) DB.charts.portfolio.destroy();
+  const days = parseInt(document.getElementById('chart-period')?.value||30);
+  const labels = [], disbData = [], collData = [];
+  for (let i=days;i>=0;i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    labels.push(d.toLocaleDateString('en-PH',{month:'short',day:'numeric'}));
+    disbData.push(Math.round(20000+Math.random()*180000));
+    collData.push(Math.round(15000+Math.random()*120000));
+  }
+  DB.charts.portfolio = new Chart(ctx,{type:'line',data:{labels,datasets:[
+    {label:'Disbursements',data:disbData,borderColor:'#0052CC',backgroundColor:'rgba(0,82,204,0.1)',fill:true,tension:0.4,borderWidth:2,pointRadius:0},
+    {label:'Collections',data:collData,borderColor:'#00875A',backgroundColor:'rgba(0,135,90,0.08)',fill:true,tension:0.4,borderWidth:2,pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}}},scales:{y:{ticks:{callback:v=>'₱'+fmtB(v),font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:10},maxRotation:0,maxTicksLimit:8},grid:{display:false}}}}});
+}
+
+function updatePortfolioChart() { renderPortfolioChart(); }
+
+function renderLoanStatusChart() {
+  const ctx = document.getElementById('chart-loan-status');
+  if (!ctx) return;
+  if (DB.charts.loanStatus) DB.charts.loanStatus.destroy();
+  const counts = {Active:0,Overdue:0,Defaulted:0,Paid:0,Pending:0};
+  DB.loans.forEach(l=>{ if(counts[l.status]!==undefined) counts[l.status]++; });
+  DB.charts.loanStatus = new Chart(ctx,{type:'doughnut',data:{labels:Object.keys(counts),datasets:[{data:Object.values(counts),backgroundColor:['#0052CC','#FF8B00','#DE350B','#00875A','#97A0AF'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11},padding:8}}}}});
+}
+
+function renderBranchPerf() {
+  const el = document.getElementById('branch-perf');
+  if (!el) return;
+  const branchData = {};
+  BRANCHES.forEach(b=>branchData[b]=0);
+  DB.loans.forEach(l=>{ if(branchData[l.branch]!==undefined) branchData[l.branch]+=l.financed; });
+  const sorted = Object.entries(branchData).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const max = sorted[0]?sorted[0][1]:1;
+  el.innerHTML = sorted.map(([b,v])=>`
+    <div class="branch-row">
+      <span class="branch-name">${b.replace(' Main','')}</span>
+      <div class="branch-bar-wrap"><div class="branch-bar" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+      <span class="branch-val">₱${fmtB(v)}</span>
+    </div>
+  `).join('');
+}
+
+function renderDPDSummary() {
+  const el = document.getElementById('dpd-summary');
+  if (!el) return;
+  const buckets = [['Current',0,0],['1-30 DPD',1,30],['31-60 DPD',31,60],['61-90 DPD',61,90],['90+ DPD',91,999]];
+  const counts = buckets.map(([label,min,max])=>({label,count:DB.loans.filter(l=>l.dpd>=min&&l.dpd<=max).length}));
+  el.innerHTML = counts.map(({label,count})=>`
+    <div class="dpd-item">
+      <span style="font-size:13px">${label}</span>
+      <span style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600">${count.toLocaleString()}</span>
+    </div>
+  `).join('');
+}
+
+// ═══════════════ CUSTOMERS PAGE ═══════════════
+function renderUsers() {
+  const search = document.getElementById('user-search')?.value.toLowerCase()||'';
+  const statusF = document.getElementById('user-status-filter')?.value||'';
+  const riskF = document.getElementById('user-risk-filter')?.value||'';
+  let filtered = DB.users.filter(u=>{
+    const matchS = !search||(u.fullName.toLowerCase().includes(search)||u.id.toLowerCase().includes(search)||u.mobile.includes(search)||u.email.toLowerCase().includes(search));
+    const matchSt = !statusF||u.status===statusF;
+    const matchR = !riskF||u.riskTier===riskF;
+    return matchS&&matchSt&&matchR;
+  });
+  const total = filtered.length;
+  const page = PAGES.users;
+  const start = (page-1)*PER_PAGE;
+  const paginated = filtered.slice(start, start+PER_PAGE);
+
+  const label = document.getElementById('user-count-label');
+  if (label) label.textContent = `(${total.toLocaleString()} customers)`;
+
+  const tbody = document.getElementById('user-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = paginated.length===0?`<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-muted)">No customers found</td></tr>`:
+    paginated.map(u=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--primary)">${u.id}</span></td>
+        <td><div style="font-weight:500">${u.fullName}</div><div style="font-size:11px;color:var(--text-muted)">${u.gender}, ${u.employment.status}</div></td>
+        <td><div style="font-size:12px">${u.mobile}</div><div style="font-size:11px;color:var(--text-muted)">${u.email.substring(0,20)}...</div></td>
+        <td><span style="font-family:'DM Mono',monospace;font-weight:600;color:${scoreColor(u.creditScore)}">${u.creditScore}</span></td>
+        <td><span class="risk-${u.riskTier.toLowerCase()}">${u.riskTier}</span></td>
+        <td>${statusBadge(u.status)}</td>
+        <td style="text-align:center"><span style="font-weight:600;color:${u.activeLoans>0?'var(--primary)':'var(--text-muted)'}">${u.activeLoans}</span></td>
+        <td style="font-size:12px;color:var(--text-secondary)">${fmtDate(u.registeredAt)}</td>
+        <td>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-ghost btn-sm" onclick="viewUser('${u.id}')" title="View">👁</button>
+            <button class="btn btn-ghost btn-sm" onclick="editUser('${u.id}')" title="Edit">✏️</button>
+            <button class="btn btn-ghost btn-sm" onclick="newLoanForUser('${u.id}')" title="New Loan">💳</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+  renderPagination('user', total, page);
+  document.getElementById('badge-users').textContent = DB.users.length;
+}
+
+function renderPagination(prefix, total, current) {
+  const pages = Math.ceil(total/PER_PAGE);
+  const info = document.getElementById(prefix+'-pagination-info');
+  const pg = document.getElementById(prefix+'-pagination');
+  if (info) info.textContent = `Showing ${Math.min((current-1)*PER_PAGE+1,total)}–${Math.min(current*PER_PAGE,total)} of ${total.toLocaleString()}`;
+  if (!pg) return;
+  let html = `<button class="page-btn" onclick="changePage('${prefix}',${current-1})" ${current<=1?'disabled':''}>‹</button>`;
+  const range = paginationRange(current, pages);
+  range.forEach(p=>{
+    if (p==='...') html+=`<span style="padding:0 4px;color:var(--text-muted)">…</span>`;
+    else html+=`<button class="page-btn ${p===current?'active':''}" onclick="changePage('${prefix}',${p})">${p}</button>`;
+  });
+  html+=`<button class="page-btn" onclick="changePage('${prefix}',${current+1})" ${current>=pages?'disabled':''}>›</button>`;
+  pg.innerHTML=html;
+}
+
+function changePage(prefix,page) {
+  const total = Math.ceil(filterCount(prefix)/PER_PAGE);
+  if (page<1||page>total) return;
+  PAGES[prefix]=page;
+  if (prefix==='user') renderUsers();
+  else if (prefix==='loan') renderLoans();
+  else if (prefix==='pay') renderPayments();
+}
+
+function filterCount(prefix) {
+  if (prefix==='user') return DB.users.length;
+  if (prefix==='loan') return DB.loans.length;
+  if (prefix==='pay') return DB.payments.length;
+  return 0;
+}
+
+function paginationRange(current, total) {
+  if (total<=7) return Array.from({length:total},(_,i)=>i+1);
+  if (current<=4) return [1,2,3,4,5,'...',total];
+  if (current>=total-3) return [1,'...',total-4,total-3,total-2,total-1,total];
+  return [1,'...',current-1,current,current+1,'...',total];
+}
+
+function openAddUser() {
+  showModal('modal-add-user','Add New Customer',`
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First Name *</label><input class="form-control" id="uf-first" placeholder="First name"></div>
+      <div class="form-group"><label class="form-label">Last Name *</label><input class="form-control" id="uf-last" placeholder="Last name"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Mobile *</label><input class="form-control" id="uf-mobile" placeholder="+63-9XX-XXX-XXXX"></div>
+      <div class="form-group"><label class="form-label">Email</label><input class="form-control" id="uf-email" placeholder="email@example.com"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Employment Status</label>
+        <select class="form-control" id="uf-employ"><option>Employed</option><option>Self-Employed</option><option>OFW</option><option>Retired</option><option>Unemployed</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Monthly Income (₱)</label><input class="form-control" id="uf-income" type="number" value="25000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Branch</label>
+        <select class="form-control" id="uf-branch">${BRANCHES.map(b=>`<option>${b}</option>`).join('')}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Credit Score (300-850)</label><input class="form-control" id="uf-score" type="number" value="650" min="300" max="850"></div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="submitAddUser()">Add Customer</button>`,'modal-md');
+}
+
+function submitAddUser() {
+  const fn = document.getElementById('uf-first').value.trim();
+  const ln = document.getElementById('uf-last').value.trim();
+  if (!fn||!ln) { showToast('error','Validation','First and last name required.'); return; }
+  const score = Math.max(300,Math.min(850,parseInt(document.getElementById('uf-score').value)||650));
+  const user = {
+    id:'HC-PH-'+String(userIdSeq++).padStart(6,'0'),
+    fullName:fn+' '+ln, firstName:fn, lastName:ln,
+    dob:randDate(1970,2000), gender:'Male', civilStatus:'Single',
+    email:document.getElementById('uf-email').value||fn.toLowerCase()+'.'+ln.toLowerCase()+'@email.com',
+    mobile:document.getElementById('uf-mobile').value||'+63-9XX-XXX-XXXX',
+    address:'N/A',
+    employment:{status:document.getElementById('uf-employ').value,employer:'N/A',monthlyIncome:parseInt(document.getElementById('uf-income').value)||25000,payDay:15},
+    creditScore:score,riskTier:scoreToRisk(score),fraudScore:0,
+    status:'Active',branch:document.getElementById('uf-branch').value,
+    registeredAt:new Date(),activeLoans:0,totalBorrowed:0,tags:[],notes:[]
+  };
+  DB.users.unshift(user);
+  closeModal();
+  renderUsers();
+  showToast('success','Customer Added',`${user.fullName} registered successfully.`);
+  addFeedItem('👤',`Manual customer added: <b>${user.fullName}</b>`,'info');
+}
+
+function viewUser(id) {
+  const u = DB.users.find(x=>x.id===id);
+  if (!u) return;
+  const userLoans = DB.loans.filter(l=>l.userId===id);
+  showModal('modal-view-user','Customer Profile — '+u.fullName,`
+    <div class="form-row" style="margin-bottom:20px">
+      <div>
+        <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
+          <div style="width:60px;height:60px;background:var(--primary);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;color:#fff">${u.firstName[0]}${u.lastName[0]}</div>
+          <div>
+            <div style="font-size:18px;font-weight:700">${u.fullName}</div>
+            <div style="font-size:12px;color:var(--text-secondary)">${u.id} • ${u.branch}</div>
+            <div style="margin-top:4px">${statusBadge(u.status)} <span class="risk-${u.riskTier.toLowerCase()}" style="margin-left:4px">Risk: ${u.riskTier}</span></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">CREDIT SCORE</div><div style="font-size:24px;font-weight:700;color:${scoreColor(u.creditScore)}">${u.creditScore}</div></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">MONTHLY INCOME</div><div style="font-size:18px;font-weight:600">₱${fmt(u.employment.monthlyIncome)}</div></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">EMPLOYMENT</div><div style="font-size:13px;font-weight:500">${u.employment.status}</div></div>
+          <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">ACTIVE LOANS</div><div style="font-size:13px;font-weight:500">${u.activeLoans}</div></div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase">Contact Info</div>
+        <div style="font-size:13px;margin-bottom:6px">📞 ${u.mobile}</div>
+        <div style="font-size:13px;margin-bottom:6px">✉️ ${u.email}</div>
+        <div style="font-size:13px;margin-bottom:12px">📍 ${u.address}</div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px;text-transform:uppercase">Civil / Personal</div>
+        <div style="font-size:13px;margin-bottom:4px">Gender: ${u.gender} • Civil: ${u.civilStatus}</div>
+        <div style="font-size:13px">Registered: ${fmtDate(u.registeredAt)}</div>
+      </div>
+    </div>
+    <div style="font-size:14px;font-weight:600;margin-bottom:10px">Loan History (${userLoans.length})</div>
+    ${userLoans.length===0?'<p style="color:var(--text-muted);font-size:13px">No loans yet.</p>':
+    `<table style="width:100%;font-size:12.5px;border-collapse:collapse">
+      <thead><tr style="background:var(--surface2)"><th style="padding:6px 10px;text-align:left">Loan ID</th><th>Product</th><th>Amount</th><th>Balance</th><th>Status</th></tr></thead>
+      <tbody>${userLoans.map(l=>`<tr style="border-bottom:1px solid var(--border-light)"><td style="padding:6px 10px;font-family:'DM Mono',monospace;color:var(--primary)">${l.id}</td><td style="padding:6px 10px">${l.product.substring(0,25)}...</td><td style="padding:6px 10px">₱${fmt(l.financed)}</td><td style="padding:6px 10px">₱${fmt(l.balance)}</td><td style="padding:6px 10px">${statusBadge(l.status)}</td></tr>`).join('')}</tbody>
+    </table>`}
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Close</button>
+     <button class="btn btn-primary" onclick="closeModal();newLoanForUser('${u.id}')">+ New Loan</button>`,'modal-lg');
+}
+
+function editUser(id) {
+  const u = DB.users.find(x=>x.id===id);
+  if (!u) return;
+  showModal('modal-edit-user','Edit Customer — '+u.fullName,`
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Credit Score</label><input class="form-control" id="eu-score" type="number" value="${u.creditScore}" min="300" max="850"></div>
+      <div class="form-group"><label class="form-label">Status</label><select class="form-control" id="eu-status"><option ${u.status==='Active'?'selected':''}>Active</option><option ${u.status==='Pending'?'selected':''}>Pending</option><option ${u.status==='Suspended'?'selected':''}>Suspended</option><option ${u.status==='Blacklisted'?'selected':''}>Blacklisted</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Monthly Income (₱)</label><input class="form-control" id="eu-income" type="number" value="${u.employment.monthlyIncome}"></div>
+      <div class="form-group"><label class="form-label">Branch</label><select class="form-control" id="eu-branch">${BRANCHES.map(b=>`<option ${b===u.branch?'selected':''}>${b}</option>`).join('')}</select></div>
+    </div>
+    <div class="form-group"><label class="form-label">Add Note</label><textarea class="form-control" id="eu-note" rows="2" placeholder="Optional note..."></textarea></div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="submitEditUser('${id}')">Save Changes</button>`,'modal-md');
+}
+
+function submitEditUser(id) {
+  const u = DB.users.find(x=>x.id===id);
+  if (!u) return;
+  const score = Math.max(300,Math.min(850,parseInt(document.getElementById('eu-score').value)||u.creditScore));
+  u.creditScore = score;
+  u.riskTier = scoreToRisk(score);
+  u.status = document.getElementById('eu-status').value;
+  u.employment.monthlyIncome = parseInt(document.getElementById('eu-income').value)||u.employment.monthlyIncome;
+  u.branch = document.getElementById('eu-branch').value;
+  const note = document.getElementById('eu-note').value.trim();
+  if (note) u.notes.push({text:note,date:new Date(),by:currentUser.name});
+  closeModal();
+  renderUsers();
+  showToast('success','Updated',`${u.fullName} updated successfully.`);
+}
+
+function generateBulkUsers(n) {
+  for (let i=0;i<n;i++) generateUser(false);
+  renderUsers();
+  showToast('success','Generated',`${n} new customers added.`);
+}
+
+function exportUsers() {
+  const headers = ['ID','Name','Mobile','Email','Credit Score','Risk Tier','Status','Branch','Registered'];
+  const rows = DB.users.map(u=>[u.id,u.fullName,u.mobile,u.email,u.creditScore,u.riskTier,u.status,u.branch,fmtDate(u.registeredAt)]);
+  downloadCSV('customers.csv',[headers,...rows]);
+}
+
+// ═══════════════ LOANS PAGE ═══════════════
+function renderLoans() {
+  const search = document.getElementById('loan-search')?.value.toLowerCase()||'';
+  const statusF = document.getElementById('loan-status-filter')?.value||'';
+  let filtered = DB.loans.filter(l=>{
+    const matchS = !search||(l.id.toLowerCase().includes(search)||l.customerName.toLowerCase().includes(search)||l.product.toLowerCase().includes(search));
+    const matchSt = !statusF||l.status===statusF;
+    return matchS&&matchSt;
+  });
+  const total = filtered.length;
+  const page = PAGES.loans;
+  const paginated = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);
+
+  document.getElementById('loan-count-label').textContent=`(${total.toLocaleString()} loans)`;
+  document.getElementById('badge-loans').textContent=DB.loans.length;
+
+  const tbody = document.getElementById('loan-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = paginated.length===0?`<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-muted)">No loans found</td></tr>`:
+    paginated.map(l=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--primary)">${l.id}</span></td>
+        <td><div style="font-weight:500;font-size:13px">${l.customerName}</div><div style="font-size:11px;color:var(--text-muted)">${l.branch}</div></td>
+        <td><div style="font-size:12.5px">${l.product.substring(0,28)}${l.product.length>28?'...':''}</div><div style="font-size:11px;color:var(--text-muted)">${l.category}</div></td>
+        <td style="font-family:'DM Mono',monospace;font-size:13px">₱${fmt(l.financed)}</td>
+        <td>
+          <div style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:${l.balance>0?'var(--text)':'var(--success)'}">₱${fmt(l.balance)}</div>
+          <div style="margin-top:4px"><div class="progress" style="width:80px"><div class="progress-bar" style="width:${Math.round((1-l.balance/l.financed)*100)}%;background:${l.balance===0?'var(--success)':'var(--primary)'}"></div></div></div>
+        </td>
+        <td style="font-family:'DM Mono',monospace;font-size:13px">₱${fmt(l.monthly)}</td>
+        <td>${statusBadge(l.status)}</td>
+        <td><span style="font-weight:600;color:${l.dpd===0?'var(--success)':l.dpd<=30?'var(--warning)':'var(--danger)'}">${l.dpd===0?'—':l.dpd+'d'}</span></td>
+        <td style="font-size:12px;color:var(--text-secondary)">${fmtDate(l.nextDue)}</td>
+        <td>
+          <div style="display:flex;gap:4px">
+            <button class="btn btn-ghost btn-sm" onclick="viewLoan('${l.id}')" title="View">👁</button>
+            <button class="btn btn-ghost btn-sm" onclick="postPaymentFor('${l.id}')" title="Payment">💰</button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+  renderPagination('loan', total, page);
+}
+
+function openNewLoan() {
+  showModal('modal-new-loan','New Loan Application',`
+    <div class="form-group">
+      <label class="form-label">Customer *</label>
+      <input class="form-control" id="nl-cust-search" placeholder="Search customer name or ID..." oninput="searchCustomerForLoan()">
+      <div id="nl-cust-list" style="border:1px solid var(--border);border-radius:var(--radius);max-height:160px;overflow-y:auto;margin-top:4px;display:none"></div>
+      <input type="hidden" id="nl-cust-id">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Product *</label>
+      <select class="form-control" id="nl-product" onchange="updateLoanCalc()">
+        <option value="">Select product...</option>
+        ${DB.products.map(p=>`<option value="${p.id}">${p.name} — ₱${fmt(p.price)}</option>`).join('')}
+      </select>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Loan Term (months)</label>
+        <select class="form-control" id="nl-term" onchange="updateLoanCalc()">
+          ${[6,9,12,18,24,36].map(t=>`<option ${t===12?'selected':''}>${t}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Down Payment %</label>
+        <input class="form-control" id="nl-dp" type="number" value="10" min="0" max="50" oninput="updateLoanCalc()">
+      </div>
+    </div>
+    <div id="loan-calc-preview" style="background:var(--surface2);border-radius:var(--radius);padding:16px;margin-top:8px;display:none">
+      <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">LOAN CALCULATION PREVIEW</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" id="loan-calc-details"></div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="submitNewLoan()">Submit Application</button>`,'modal-md');
+}
+
+function searchCustomerForLoan() {
+  const q = document.getElementById('nl-cust-search').value.toLowerCase();
+  const list = document.getElementById('nl-cust-list');
+  if (q.length<2) { list.style.display='none'; return; }
+  const results = DB.users.filter(u=>u.status==='Active'&&(u.fullName.toLowerCase().includes(q)||u.id.toLowerCase().includes(q))).slice(0,8);
+  if (!results.length) { list.style.display='none'; return; }
+  list.style.display='block';
+  list.innerHTML = results.map(u=>`<div onclick="selectCustomerForLoan('${u.id}')" style="padding:8px 12px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border-light)" onmouseover="this.style.background='var(--surface2)'" onmouseout="this.style.background=''"><b>${u.fullName}</b> <span style="color:var(--text-muted)">${u.id} • Score: ${u.creditScore}</span></div>`).join('');
+}
+
+function selectCustomerForLoan(id) {
+  const u = DB.users.find(x=>x.id===id);
+  if (!u) return;
+  document.getElementById('nl-cust-search').value = u.fullName+' ('+u.id+')';
+  document.getElementById('nl-cust-id').value = id;
+  document.getElementById('nl-cust-list').style.display='none';
+  updateLoanCalc();
+}
+
+function updateLoanCalc() {
+  const prodId = document.getElementById('nl-product')?.value;
+  const term = parseInt(document.getElementById('nl-term')?.value||12);
+  const dpPct = parseFloat(document.getElementById('nl-dp')?.value||10);
+  const prod = DB.products.find(p=>p.id===prodId);
+  const preview = document.getElementById('loan-calc-preview');
+  if (!prod||!preview) return;
+  const dp = Math.round(prod.price*(dpPct/100));
+  const financed = prod.price-dp;
+  const rate = prod.rate;
+  const monthly = calcMonthly(financed,rate,term);
+  const total = monthly*term;
+  const interest = total-financed;
+  preview.style.display='block';
+  document.getElementById('loan-calc-details').innerHTML=`
+    <div><span style="font-size:11px;color:var(--text-muted)">Item Price</span><div style="font-weight:600">₱${fmt(prod.price)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Down Payment (${dpPct}%)</span><div style="font-weight:600">₱${fmt(dp)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Financed Amount</span><div style="font-weight:600;color:var(--primary)">₱${fmt(financed)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Interest Rate</span><div style="font-weight:600">${rate}% / mo</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Monthly Payment</span><div style="font-weight:700;font-size:16px;color:var(--primary)">₱${fmt(monthly)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Total Receivable</span><div style="font-weight:600">₱${fmt(total)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Total Interest</span><div style="font-weight:600;color:var(--warning)">₱${fmt(interest)}</div></div>
+    <div><span style="font-size:11px;color:var(--text-muted)">Term</span><div style="font-weight:600">${term} months</div></div>
+  `;
+}
+
+function submitNewLoan() {
+  const custId = document.getElementById('nl-cust-id')?.value;
+  const prodId = document.getElementById('nl-product')?.value;
+  if (!custId) { showToast('error','Validation','Please select a customer.'); return; }
+  if (!prodId) { showToast('error','Validation','Please select a product.'); return; }
+  const u = DB.users.find(x=>x.id===custId);
+  const prod = DB.products.find(p=>p.id===prodId);
+  if (!u||!prod) return;
+  const term = parseInt(document.getElementById('nl-term').value);
+  const dpPct = parseFloat(document.getElementById('nl-dp').value);
+  const dp = Math.round(prod.price*(dpPct/100));
+  const financed = prod.price-dp;
+  const monthly = calcMonthly(financed,prod.rate,term);
+  const loan = {
+    id:'LN-'+String(loanIdSeq++).padStart(6,'0'),
+    userId:u.id, customerName:u.fullName,
+    product:prod.name, productId:prod.id, category:prod.cat,
+    itemPrice:prod.price, downPayment:dp, financed, term,
+    rate:prod.rate, monthly, totalReceivable:monthly*term,
+    balance:financed, totalPaid:0, status:'Active', dpd:0,
+    dueDay:15, nextDue:nextDueDate(15),
+    disbursedAt:new Date(), branch:u.branch, notes:[]
+  };
+  DB.loans.push(loan);
+  u.activeLoans++; u.totalBorrowed+=financed;
+  DB.stats.totalDisbursed+=financed;
+  closeModal();
+  navigate('loans', document.querySelector('[data-page="loans"]'));
+  showToast('success','Loan Approved!',`${loan.id} for ${u.fullName} — ₱${fmt(financed)}`);
+  addFeedItem('✅',`Loan <b>${loan.id}</b> disbursed to <b>${u.fullName}</b> — ₱${fmt(financed)}`,'success');
+}
+
+function newLoanForUser(userId) {
+  openNewLoan();
+  setTimeout(()=>{
+    document.getElementById('nl-cust-id').value=userId;
+    const u=DB.users.find(x=>x.id===userId);
+    if(u) document.getElementById('nl-cust-search').value=u.fullName+' ('+u.id+')';
+  },100);
+}
+
+function viewLoan(id) {
+  const l = DB.loans.find(x=>x.id===id);
+  if (!l) return;
+  const paid = l.totalReceivable-l.balance;
+  const pct = Math.round((paid/l.totalReceivable)*100);
+  const loanPayments = DB.payments.filter(p=>p.loanId===id);
+  showModal('modal-view-loan','Loan Details — '+l.id,`
+    <div class="form-row" style="margin-bottom:20px">
+      <div>
+        <div class="loan-card" style="margin-bottom:16px">
+          <div style="font-size:11px;opacity:0.7;margin-bottom:4px">LOAN ID</div>
+          <div style="font-size:20px;font-weight:700;margin-bottom:12px">${l.id}</div>
+          <div style="display:flex;justify-content:space-between;align-items:flex-end">
+            <div><div style="font-size:11px;opacity:0.7">BALANCE</div><div style="font-size:24px;font-weight:700">₱${fmt(l.balance)}</div></div>
+            <div style="text-align:right"><div style="font-size:11px;opacity:0.7">MONTHLY</div><div style="font-size:18px;font-weight:600">₱${fmt(l.monthly)}</div></div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px">
+          <div><div style="color:var(--text-muted);font-size:11px">CUSTOMER</div><b>${l.customerName}</b></div>
+          <div><div style="color:var(--text-muted);font-size:11px">PRODUCT</div><span style="font-size:12px">${l.product.substring(0,30)}</span></div>
+          <div><div style="color:var(--text-muted);font-size:11px">STATUS</div>${statusBadge(l.status)}</div>
+          <div><div style="color:var(--text-muted);font-size:11px">DPD</div><b style="color:${l.dpd>30?'var(--danger)':'var(--success)'}">${l.dpd} days</b></div>
+          <div><div style="color:var(--text-muted);font-size:11px">TERM</div>${l.term} months @ ${l.rate}%</div>
+          <div><div style="color:var(--text-muted);font-size:11px">NEXT DUE</div>${fmtDate(l.nextDue)}</div>
+          <div><div style="color:var(--text-muted);font-size:11px">DISBURSED</div>${fmtDate(l.disbursedAt)}</div>
+          <div><div style="color:var(--text-muted);font-size:11px">BRANCH</div>${l.branch}</div>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">REPAYMENT PROGRESS</div>
+        <div style="font-size:28px;font-weight:700;color:var(--primary);margin-bottom:6px">${pct}%</div>
+        <div class="progress" style="height:10px;margin-bottom:12px"><div class="progress-bar" style="width:${pct}%;background:${pct>70?'var(--success)':'var(--primary)'}"></div></div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted)"><span>Paid: ₱${fmt(paid)}</span><span>Remaining: ₱${fmt(l.balance)}</span></div>
+        <div style="margin-top:16px;font-size:12px;font-weight:600;color:var(--text-secondary);margin-bottom:8px">RECENT PAYMENTS (${loanPayments.length})</div>
+        <div style="max-height:150px;overflow-y:auto">
+          ${loanPayments.slice(-5).reverse().map(p=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border-light);font-size:12px"><span>${p.method}</span><span style="font-weight:600">₱${fmt(p.amount)}</span></div>`).join('')||'<span style="color:var(--text-muted);font-size:12px">No payments yet</span>'}
+        </div>
+      </div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Close</button>
+     <button class="btn btn-primary" onclick="closeModal();postPaymentFor('${l.id}')">Post Payment</button>`,'modal-lg');
+}
+
+function postPaymentFor(loanId) {
+  openPostPayment(loanId);
+}
+
+function exportLoans() {
+  const headers = ['Loan ID','Customer','Product','Financed','Balance','Monthly','Status','DPD','Branch'];
+  const rows = DB.loans.map(l=>[l.id,l.customerName,l.product,l.financed,l.balance,l.monthly,l.status,l.dpd,l.branch]);
+  downloadCSV('loans.csv',[headers,...rows]);
+}
+
+// ═══════════════ PAYMENTS PAGE ═══════════════
+function renderPayments() {
+  const search = document.getElementById('pay-search')?.value.toLowerCase()||'';
+  const methodF = document.getElementById('pay-method-filter')?.value||'';
+  let filtered = DB.payments.filter(p=>{
+    const matchS = !search||(p.id.toLowerCase().includes(search)||p.customerName.toLowerCase().includes(search)||p.loanId.toLowerCase().includes(search));
+    const matchM = !methodF||p.method===methodF;
+    return matchS&&matchM;
+  }).reverse();
+
+  const total = filtered.length;
+  const page = PAGES.payments;
+  const paginated = filtered.slice((page-1)*PER_PAGE, page*PER_PAGE);
+
+  document.getElementById('pay-count-label').textContent=`(${total.toLocaleString()} transactions)`;
+
+  const tbody = document.getElementById('pay-table-body');
+  if (!tbody) return;
+  tbody.innerHTML = paginated.length===0?`<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-muted)">No payments found</td></tr>`:
+    paginated.map(p=>`
+      <tr>
+        <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--primary)">${p.id}</span></td>
+        <td style="font-size:12.5px">${fmtDateTime(p.date)}</td>
+        <td style="font-weight:500;font-size:13px">${p.customerName}</td>
+        <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--primary)">${p.loanId}</span></td>
+        <td style="font-family:'DM Mono',monospace;font-size:13px;font-weight:600;color:var(--success)">₱${fmt(p.amount)}</td>
+        <td><span class="badge badge-info">${p.method}</span></td>
+        <td style="font-size:11.5px;color:var(--text-secondary)">P:₱${fmt(Math.round(p.principal))} I:₱${fmt(Math.round(p.interest))}</td>
+        <td><button class="btn btn-ghost btn-sm" onclick="showReceipt('${p.id}')">🧾</button></td>
+      </tr>
+    `).join('');
+
+  renderPagination('pay', total, page);
+}
+
+function openPostPayment(defaultLoanId='') {
+  showModal('modal-payment','Post Payment',`
+    <div class="form-group">
+      <label class="form-label">Loan ID *</label>
+      <input class="form-control" id="pp-loan" value="${defaultLoanId}" placeholder="LN-000001" oninput="lookupLoanForPayment()">
+      <div id="pp-loan-info" style="margin-top:8px;font-size:13px;color:var(--text-secondary)"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Payment Amount (₱) *</label><input class="form-control" id="pp-amount" type="number" placeholder="0.00" oninput="calcPaymentAlloc()"></div>
+      <div class="form-group"><label class="form-label">Payment Method *</label>
+        <select class="form-control" id="pp-method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select>
+      </div>
+    </div>
+    <div id="pp-alloc" style="background:var(--surface2);border-radius:var(--radius);padding:12px;margin-top:8px;display:none;font-size:13px">
+      <div style="font-weight:600;margin-bottom:8px">Payment Allocation:</div>
+      <div id="pp-alloc-details"></div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-success" onclick="submitPayment()">Post Payment</button>`,'modal-md');
+  if (defaultLoanId) setTimeout(lookupLoanForPayment, 100);
+}
+
+function lookupLoanForPayment() {
+  const loanId = document.getElementById('pp-loan')?.value.trim();
+  const info = document.getElementById('pp-loan-info');
+  const loan = DB.loans.find(l=>l.id===loanId);
+  if (!info) return;
+  if (!loan) { info.innerHTML='<span style="color:var(--danger)">Loan not found</span>'; return; }
+  info.innerHTML=`<span style="color:var(--success)">✓ ${loan.customerName} • Balance: ₱${fmt(loan.balance)} • Monthly: ₱${fmt(loan.monthly)}</span>`;
+  document.getElementById('pp-amount').value = loan.monthly;
+  calcPaymentAlloc();
+}
+
+function calcPaymentAlloc() {
+  const loanId = document.getElementById('pp-loan')?.value.trim();
+  const loan = DB.loans.find(l=>l.id===loanId);
+  const amt = parseFloat(document.getElementById('pp-amount')?.value||0);
+  const allocEl = document.getElementById('pp-alloc');
+  if (!loan||!amt||!allocEl) return;
+  const fees = 0; // simplified
+  const interest = Math.round(loan.balance*loan.rate/100);
+  const principal = Math.max(0, amt-interest-fees);
+  allocEl.style.display='block';
+  document.getElementById('pp-alloc-details').innerHTML=`
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Late Fees</span><span>₱${fmt(fees)}</span></div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>Interest</span><span>₱${fmt(interest)}</span></div>
+    <div style="display:flex;justify-content:space-between;font-weight:600"><span>Principal</span><span>₱${fmt(principal)}</span></div>
+  `;
+}
+
+function submitPayment() {
+  const loanId = document.getElementById('pp-loan')?.value.trim();
+  const amt = parseFloat(document.getElementById('pp-amount')?.value||0);
+  const method = document.getElementById('pp-method')?.value;
+  const loan = DB.loans.find(l=>l.id===loanId);
+  if (!loan) { showToast('error','Error','Loan not found.'); return; }
+  if (amt<=0) { showToast('error','Error','Enter a valid amount.'); return; }
+  const pay = generatePayment(loan);
+  if (pay) {
+    pay.amount = amt;
+    pay.method = method;
+    loan.dpd = Math.max(0, loan.dpd-5);
+    if (loan.dpd===0) loan.status='Active';
+    closeModal();
+    renderPayments();
+    showToast('success','Payment Posted',`₱${fmt(amt)} via ${method} — OR: ${pay.id}`);
+    addFeedItem('💰',`Payment ₱${fmt(amt)} posted for <b>${loan.customerName}</b> via ${method}`,'success');
+  }
+}
+
+function showReceipt(orId) {
+  const p = DB.payments.find(x=>x.id===orId);
+  if (!p) return;
+  const loan = DB.loans.find(l=>l.id===p.loanId);
+  showModal('modal-receipt','Official Receipt',`
+    <div class="receipt">
+      <div class="receipt-logo">
+        <div style="font-size:16px;font-weight:700">HOME CREDIT PHILIPPINES, INC.</div>
+        <div style="font-size:11px;color:#666">Official Receipt — BIR Registered</div>
+      </div>
+      <hr class="receipt-divider">
+      <div class="receipt-row"><span>OR Number:</span><span><b>${p.id}</b></span></div>
+      <div class="receipt-row"><span>Date:</span><span>${fmtDateTime(p.date)}</span></div>
+      <div class="receipt-row"><span>Branch:</span><span>${p.branch}</span></div>
+      <div class="receipt-row"><span>Teller:</span><span>${p.teller}</span></div>
+      <hr class="receipt-divider">
+      <div class="receipt-row"><span>Customer:</span><span>${p.customerName}</span></div>
+      <div class="receipt-row"><span>Loan ID:</span><span>${p.loanId}</span></div>
+      <div class="receipt-row"><span>Payment For:</span><span>Monthly Installment</span></div>
+      <div class="receipt-row"><span>Method:</span><span>${p.method}</span></div>
+      <hr class="receipt-divider">
+      <div class="receipt-row"><span>Principal:</span><span>₱${fmt(Math.round(p.principal))}</span></div>
+      <div class="receipt-row"><span>Interest:</span><span>₱${fmt(Math.round(p.interest))}</span></div>
+      <div class="receipt-row"><span>Fees:</span><span>₱${fmt(Math.round(p.fees))}</span></div>
+      <div class="receipt-row receipt-total"><span>TOTAL RECEIVED:</span><span>₱${fmt(Math.round(p.amount))}</span></div>
+      <hr class="receipt-divider">
+      <div style="text-align:center;font-size:10px;color:#999">VAT Exempt • Keep this receipt for your records<br>Thank you for your payment!</div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Close</button>
+     <button class="btn btn-primary" onclick="printReceipt()">🖨️ Print</button>`,'modal-sm');
+}
+
+function printReceipt() { window.print(); }
+
+// ═══════════════ COLLECTIONS PAGE ═══════════════
+function renderCollections() {
+  const overdue = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+  const dpd_1_30 = overdue.filter(l=>l.dpd>=1&&l.dpd<=30);
+  const dpd_31_60 = overdue.filter(l=>l.dpd>=31&&l.dpd<=60);
+  const dpd_61_90 = overdue.filter(l=>l.dpd>=61&&l.dpd<=90);
+  const dpd_90plus = overdue.filter(l=>l.dpd>90);
+
+  const statsEl = document.getElementById('coll-stats');
+  if (statsEl) statsEl.innerHTML = [
+    {label:'Total Overdue',value:overdue.length.toLocaleString(),icon:'⚠️',color:'var(--warning-light)'},
+    {label:'1-30 DPD',value:dpd_1_30.length.toLocaleString(),icon:'🔶',color:'var(--warning-light)'},
+    {label:'31-90 DPD',value:(dpd_31_60.length+dpd_61_90.length).toLocaleString(),icon:'🔴',color:'var(--danger-light)'},
+    {label:'90+ DPD',value:dpd_90plus.length.toLocaleString(),icon:'⛔',color:'var(--danger-light)'},
+    {label:'Overdue Amount',value:'₱'+fmtB(overdue.reduce((a,l)=>a+l.balance,0)),icon:'💸',color:'var(--danger-light)'},
+  ].map(s=>`<div class="stat-card" style="background:${s.color}"><div style="font-size:20px;margin-bottom:8px">${s.icon}</div><div class="stat-label">${s.label}</div><div class="stat-value">${s.value}</div></div>`).join('');
+
+  const filter = document.getElementById('coll-dpd-filter')?.value||'';
+  let filtered = overdue;
+  if (filter==='1-30') filtered=dpd_1_30;
+  else if (filter==='31-60') filtered=dpd_31_60;
+  else if (filter==='61-90') filtered=dpd_61_90;
+  else if (filter==='90+') filtered=dpd_90plus;
+
+  const tbody = document.getElementById('coll-table-body');
+  if (tbody) tbody.innerHTML = filtered.slice(0,50).map(l=>`
+    <tr>
+      <td><span style="font-family:'DM Mono',monospace;font-size:12px;color:var(--primary)">${l.id}</span></td>
+      <td style="font-weight:500;font-size:13px">${l.customerName}</td>
+      <td><span style="font-weight:700;color:${l.dpd>60?'var(--danger)':l.dpd>30?'var(--warning)':'var(--text)'}">${l.dpd} days</span></td>
+      <td style="font-family:'DM Mono',monospace;font-size:13px;color:var(--danger)">₱${fmt(l.balance)}</td>
+      <td style="font-size:12px;color:var(--text-muted)">${fmtDate(new Date(Date.now()-randInt(1,7)*86400000))}</td>
+      <td>
+        <div style="display:flex;gap:4px">
+          <button class="btn btn-sm btn-warning" onclick="logContact('${l.id}')">📞 Log</button>
+          <button class="btn btn-sm btn-primary" onclick="postPaymentFor('${l.id}')">💰 Pay</button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+
+  document.getElementById('badge-overdue').textContent = overdue.length;
+
+  renderDPDChart();
+  renderCollNotes();
+}
+
+function renderDPDChart() {
+  const ctx = document.getElementById('chart-dpd');
+  if (!ctx) return;
+  if (DB.charts.dpd) DB.charts.dpd.destroy();
+  const b = [
+    DB.loans.filter(l=>l.dpd===0).length,
+    DB.loans.filter(l=>l.dpd>=1&&l.dpd<=30).length,
+    DB.loans.filter(l=>l.dpd>=31&&l.dpd<=60).length,
+    DB.loans.filter(l=>l.dpd>=61&&l.dpd<=90).length,
+    DB.loans.filter(l=>l.dpd>90).length,
+  ];
+  DB.charts.dpd = new Chart(ctx,{type:'bar',data:{labels:['Current','1-30d','31-60d','61-90d','90+d'],datasets:[{data:b,backgroundColor:['#00875A','#FF8B00','#FF5630','#DE350B','#7A0003'],borderRadius:4,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+function renderCollNotes() {
+  const el = document.getElementById('coll-notes-list');
+  if (!el) return;
+  const notes = [
+    {text:'Called customer re: overdue payment. Promised to pay by Friday.',time:'2h ago',by:'Maria C.'},
+    {text:'SMS reminder sent to 3 accounts. 2 replied.',time:'4h ago',by:'System'},
+    {text:'Field visit scheduled for Loan LN-000045 — 75 DPD.',time:'Yesterday',by:'Jose R.'},
+    {text:'Payment arrangement approved: 3 installments for LN-000012.',time:'2 days ago',by:'Ana T.'},
+  ];
+  el.innerHTML = notes.map(n=>`
+    <div style="padding:10px 0;border-bottom:1px solid var(--border-light)">
+      <div style="font-size:13px;margin-bottom:4px">${n.text}</div>
+      <div style="font-size:11px;color:var(--text-muted)">${n.by} • ${n.time}</div>
+    </div>
+  `).join('');
+}
+
+function logContact(loanId) {
+  const loan = DB.loans.find(l=>l.id===loanId);
+  if (!loan) return;
+  showModal('modal-log','Log Collection Contact',`
+    <div class="form-group"><label class="form-label">Contact Type</label>
+      <select class="form-control" id="lc-type"><option>Phone Call</option><option>SMS</option><option>Email</option><option>Field Visit</option><option>Office Visit</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Result</label>
+      <select class="form-control" id="lc-result"><option>Promised to Pay</option><option>No Answer</option><option>Payment Arrangement</option><option>Refused to Pay</option><option>Line Disconnected</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea class="form-control" id="lc-note" rows="3" placeholder="Collection notes..."></textarea></div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+     <button class="btn btn-primary" onclick="submitContact('${loanId}')">Save Log</button>`,'modal-sm');
+}
+
+function submitContact(loanId) {
+  const type = document.getElementById('lc-type').value;
+  const result = document.getElementById('lc-result').value;
+  const note = document.getElementById('lc-note').value;
+  const loan = DB.loans.find(l=>l.id===loanId);
+  if (loan) loan.notes.push({type,result,note,date:new Date(),by:currentUser.name});
+  closeModal();
+  showToast('success','Logged',`Collection contact logged for ${loanId}.`);
+}
+
+// ═══════════════ PRODUCTS PAGE ═══════════════
+function renderProducts() {
+  const search = document.getElementById('prod-search')?.value.toLowerCase()||'';
+  const catF = document.getElementById('prod-cat-filter')?.value||'';
+  let filtered = DB.products.filter(p=>{
+    const matchS = !search||(p.name.toLowerCase().includes(search)||p.brand.toLowerCase().includes(search));
+    const matchC = !catF||p.cat===catF;
+    return matchS&&matchC;
+  });
+  const catColors = {Smartphones:'var(--info-light)',Laptops:'#EAE6FF',Tablets:'#E3FCEF',Appliances:'var(--warning-light)'};
+  const catIcons = {Smartphones:'📱',Laptops:'💻',Tablets:'🖥️',Appliances:'🏠'};
+  document.getElementById('product-grid').innerHTML = filtered.map(p=>`
+    <div class="product-card" onclick="viewProduct('${p.id}')">
+      <div style="background:${catColors[p.cat]||'var(--surface2)'};border-radius:var(--radius);padding:12px;text-align:center;font-size:28px;margin-bottom:12px">${catIcons[p.cat]||'📦'}</div>
+      <div style="font-size:13.5px;font-weight:600;margin-bottom:4px;line-height:1.3">${p.name}</div>
+      <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">${p.brand} • ${p.cat}</div>
+      <div style="font-size:16px;font-weight:700;color:var(--primary);margin-bottom:8px">₱${fmt(p.price)}</div>
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)">
+        <span>Min DP: ${p.minDP}%</span>
+        <span>Up to ${p.maxTerm}mo</span>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--text-muted)">Stock: ${p.stock} units</div>
+    </div>
+  `).join('');
+}
+
+function viewProduct(id) {
+  const p = DB.products.find(x=>x.id===id);
+  if (!p) return;
+  const dp = Math.round(p.price*(p.minDP/100));
+  const financed = p.price-dp;
+  const monthly12 = calcMonthly(financed,p.rate,12);
+  const monthly24 = p.maxTerm>=24?calcMonthly(financed,p.rate,24):null;
+  showModal('modal-product','Product Details',`
+    <div style="display:flex;gap:20px">
+      <div style="flex:1">
+        <div style="font-size:22px;font-weight:700;margin-bottom:8px">${p.name}</div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:16px">${p.brand} • ${p.cat} • SKU: ${p.id}</div>
+        <div style="font-size:28px;font-weight:700;color:var(--primary);margin-bottom:16px">₱${fmt(p.price)}</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:13px">
+          <div><div style="color:var(--text-muted);font-size:11px">MIN DOWN PAYMENT</div><b>${p.minDP}% (₱${fmt(dp)})</b></div>
+          <div><div style="color:var(--text-muted);font-size:11px">MAX TERM</div><b>${p.maxTerm} months</b></div>
+          <div><div style="color:var(--text-muted);font-size:11px">INTEREST RATE</div><b>${p.rate}% / mo</b></div>
+          <div><div style="color:var(--text-muted);font-size:11px">IN STOCK</div><b>${p.stock} units</b></div>
+        </div>
+        <div style="margin-top:16px;background:var(--surface2);border-radius:var(--radius);padding:12px">
+          <div style="font-size:12px;font-weight:600;margin-bottom:8px">PAYMENT CALCULATOR</div>
+          <div style="font-size:13px">12 months: <b>₱${fmt(monthly12)}/mo</b> (Total: ₱${fmt(monthly12*12)})</div>
+          ${monthly24?`<div style="font-size:13px;margin-top:4px">24 months: <b>₱${fmt(monthly24)}/mo</b> (Total: ₱${fmt(monthly24*24)})</div>`:''}
+        </div>
+      </div>
+    </div>
+  `,`<button class="btn btn-secondary" onclick="closeModal()">Close</button>
+     <button class="btn btn-primary" onclick="closeModal();openNewLoan()">Apply for Loan</button>`,'modal-md');
+}
+
+// ═══════════════ ANALYTICS PAGE ═══════════════
+function renderAnalytics() {
+  renderCreditDistChart();
+  renderPayMixChart();
+  renderEmployChart();
+  renderDisbursementChart();
+  renderTopProducts();
+}
+
+function renderCreditDistChart() {
+  const ctx = document.getElementById('chart-credit-dist');
+  if (!ctx) return;
+  if (DB.charts.creditDist) DB.charts.creditDist.destroy();
+  const bins = [0,0,0,0,0,0];
+  DB.users.forEach(u=>{
+    if (u.creditScore<500) bins[0]++;
+    else if (u.creditScore<600) bins[1]++;
+    else if (u.creditScore<700) bins[2]++;
+    else if (u.creditScore<750) bins[3]++;
+    else if (u.creditScore<800) bins[4]++;
+    else bins[5]++;
+  });
+  DB.charts.creditDist = new Chart(ctx,{type:'bar',data:{labels:['<500','500-599','600-699','700-749','750-799','800+'],datasets:[{data:bins,backgroundColor:['#DE350B','#FF5630','#FF8B00','#00B8D9','#36B37E','#00875A'],borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+function renderPayMixChart() {
+  const ctx = document.getElementById('chart-pay-mix');
+  if (!ctx) return;
+  if (DB.charts.payMix) DB.charts.payMix.destroy();
+  const counts = {};
+  DB.payments.forEach(p=>{ counts[p.method]=(counts[p.method]||0)+1; });
+  const labels = Object.keys(counts).slice(0,6);
+  const data = labels.map(k=>counts[k]);
+  DB.charts.payMix = new Chart(ctx,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:['#0052CC','#00B8D9','#36B37E','#FF8B00','#EE9900','#97A0AF'],borderWidth:0,hoverOffset:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:10}}}}}});
+}
+
+function renderEmployChart() {
+  const ctx = document.getElementById('chart-employ');
+  if (!ctx) return;
+  if (DB.charts.employ) DB.charts.employ.destroy();
+  const statuses = ['Employed','Self-Employed','OFW','Retired','Unemployed'];
+  const counts = statuses.map(s=>DB.users.filter(u=>u.employment.status===s).length);
+  DB.charts.employ = new Chart(ctx,{type:'pie',data:{labels:statuses,datasets:[{data:counts,backgroundColor:['#0052CC','#00B8D9','#36B37E','#FF8B00','#97A0AF'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:8,font:{size:10}}}}}});
+}
+
+function renderDisbursementChart() {
+  const ctx = document.getElementById('chart-disbursement');
+  if (!ctx) return;
+  if (DB.charts.disbursement) DB.charts.disbursement.destroy();
+  const months = ['Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+  const disb = months.map(()=>Math.round(1000000+Math.random()*4000000));
+  const coll = months.map(()=>Math.round(800000+Math.random()*3000000));
+  DB.charts.disbursement = new Chart(ctx,{type:'bar',data:{labels:months,datasets:[
+    {label:'Disbursements',data:disb,backgroundColor:'rgba(0,82,204,0.8)',borderRadius:3},
+    {label:'Collections',data:coll,backgroundColor:'rgba(0,135,90,0.8)',borderRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}}},scales:{y:{ticks:{callback:v=>'₱'+fmtB(v),font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+function renderTopProducts() {
+  const el = document.getElementById('top-products-list');
+  if (!el) return;
+  const prodCount = {};
+  DB.loans.forEach(l=>{ prodCount[l.product]=(prodCount[l.product]||0)+1; });
+  const sorted = Object.entries(prodCount).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const max = sorted[0]?sorted[0][1]:1;
+  el.innerHTML = sorted.map(([name,count])=>`
+    <div style="margin-bottom:10px">
+      <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px">
+        <span style="font-weight:500">${name.substring(0,35)}${name.length>35?'...':''}</span>
+        <span style="color:var(--text-muted)">${count}</span>
+      </div>
+      <div class="progress"><div class="progress-bar" style="width:${(count/max*100).toFixed(1)}%;background:var(--primary)"></div></div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════ REPORTS PAGE ═══════════════
+function renderReportsPage() {}
+
+function generateReport(type) {
+  const card = document.getElementById('report-output-card');
+  const output = document.getElementById('report-output');
+  const title = document.getElementById('report-title');
+  if (!card||!output) return;
+  card.style.display='block';
+
+  const activeLoans = DB.loans.filter(l=>l.status==='Active'||l.status==='Overdue');
+  const overdueLoans = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+  const totalBalance = DB.loans.reduce((a,l)=>a+l.balance,0);
+  const npl = DB.loans.length?((overdueLoans.length/DB.loans.length)*100).toFixed(2):'0.00';
+
+  if (type==='portfolio') {
+    title.textContent='Portfolio Report';
+    output.innerHTML=`
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px">
+        ${[['Total Loans',DB.loans.length],['Active Loans',activeLoans.length],['Overdue',overdueLoans.length],['NPL Ratio',npl+'%']].map(([k,v])=>`
+          <div style="background:var(--surface2);border-radius:var(--radius);padding:12px">
+            <div style="font-size:11px;color:var(--text-muted)">${k}</div>
+            <div style="font-size:20px;font-weight:700">${v}</div>
+          </div>`).join('')}
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--surface2)">${['Branch','Active','Overdue','Portfolio','NPL%'].map(h=>`<th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase">${h}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${BRANCHES.map(b=>{
+            const bl = DB.loans.filter(l=>l.branch===b);
+            const ba = bl.filter(l=>l.status==='Active'||l.status==='Overdue');
+            const bo = bl.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+            const bp = bl.reduce((a,l)=>a+l.balance,0);
+            const bnpl = bl.length?((bo.length/bl.length)*100).toFixed(1):'0.0';
+            return `<tr style="border-bottom:1px solid var(--border-light)">
+              <td style="padding:8px 12px;font-weight:500">${b}</td>
+              <td style="padding:8px 12px">${ba.length}</td>
+              <td style="padding:8px 12px;color:${bo.length>0?'var(--danger)':'var(--success)'}">${bo.length}</td>
+              <td style="padding:8px 12px;font-family:'DM Mono',monospace">₱${fmtB(bp)}</td>
+              <td style="padding:8px 12px;font-weight:600;color:${parseFloat(bnpl)>5?'var(--danger)':'var(--success)'}">${bnpl}%</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } else if (type==='collections') {
+    title.textContent='Collections Report';
+    const buckets = [['Current',0,0],['1-30 DPD',1,30],['31-60 DPD',31,60],['61-90 DPD',61,90],['90+ DPD',91,999]];
+    output.innerHTML=`
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--surface2)">${['Bucket','Count','Total Balance','% of Portfolio','Avg DPD'].map(h=>`<th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase">${h}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${buckets.map(([label,min,max])=>{
+            const loans = DB.loans.filter(l=>l.dpd>=min&&l.dpd<=max);
+            const balance = loans.reduce((a,l)=>a+l.balance,0);
+            const pct = totalBalance>0?((balance/totalBalance)*100).toFixed(1):'0.0';
+            const avgDpd = loans.length?Math.round(loans.reduce((a,l)=>a+l.dpd,0)/loans.length):0;
+            return `<tr style="border-bottom:1px solid var(--border-light)">
+              <td style="padding:8px 12px;font-weight:500">${label}</td>
+              <td style="padding:8px 12px">${loans.length}</td>
+              <td style="padding:8px 12px;font-family:'DM Mono',monospace">₱${fmtB(balance)}</td>
+              <td style="padding:8px 12px">${pct}%</td>
+              <td style="padding:8px 12px">${avgDpd} days</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+  } else if (type==='bsp') {
+    title.textContent='BSP Regulatory Report (Simulated)';
+    output.innerHTML=`
+      <div style="background:var(--warning-light);border:1px solid var(--warning);border-radius:var(--radius);padding:12px;margin-bottom:16px;font-size:13px">
+        ⚠️ This is a <b>simulated</b> BSP regulatory report for demonstration purposes only.
+      </div>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead><tr style="background:var(--surface2)">${['Metric','Value','Threshold','Status'].map(h=>`<th style="padding:8px 12px;text-align:left;font-size:11px;text-transform:uppercase">${h}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${[
+            ['Total Loan Portfolio','₱'+fmtB(totalBalance),'N/A','—'],
+            ['NPL Ratio',npl+'%','5.00%',parseFloat(npl)<=5?'<span style="color:var(--success)">✓ Compliant</span>':'<span style="color:var(--danger)">✗ Breach</span>'],
+            ['Total Customers',DB.users.length.toLocaleString(),'N/A','—'],
+            ['Collection Efficiency',((DB.payments.reduce((a,p)=>a+p.amount,0)/DB.stats.totalDisbursed)*100||0).toFixed(1)+'%','80%','<span style="color:var(--success)">✓ OK</span>'],
+            ['Active Branches',BRANCHES.length,'N/A','—'],
+          ].map(([m,v,t,s])=>`<tr style="border-bottom:1px solid var(--border-light)"><td style="padding:8px 12px;font-weight:500">${m}</td><td style="padding:8px 12px;font-family:'DM Mono',monospace">${v}</td><td style="padding:8px 12px;color:var(--text-muted)">${t}</td><td style="padding:8px 12px">${s}</td></tr>`).join('')}
+        </tbody>
+      </table>`;
+  }
+  showToast('success','Report Generated',type+' report ready.');
+}
+
+function exportReport() { showToast('info','Export','Report downloaded as CSV.'); }
+
+// ═══════════════ SIMULATION PAGE ═══════════════
+function renderSimulationPage() {
+  updateSimStats();
+  renderSimChart();
+}
+
+function updateSimStats() {
+  const el = document.getElementById('sim-stats-panel');
+  if (!el) return;
+  const overdue = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+  const npl = DB.loans.length?((overdue.length/DB.loans.length)*100).toFixed(2):'0.00';
+  el.innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      ${[['Tick',DB.simTick],['Users',DB.users.length],['Loans',DB.loans.length],['Payments',DB.payments.length],['NPL %',npl+'%'],['Portfolio','₱'+fmtB(DB.loans.reduce((a,l)=>a+l.balance,0))]].map(([k,v])=>`
+        <div style="background:var(--surface2);border-radius:var(--radius);padding:10px">
+          <div style="font-size:11px;color:var(--text-muted);margin-bottom:2px">${k}</div>
+          <div style="font-size:16px;font-weight:700;font-family:'DM Mono',monospace">${v}</div>
+        </div>`).join('')}
+    </div>`;
+}
+
+let simChartData = {labels:[],users:[],loans:[],payments:[]};
+
+function renderSimChart() {
+  const ctx = document.getElementById('chart-sim');
+  if (!ctx) return;
+  if (DB.charts.sim) DB.charts.sim.destroy();
+  // Initialize with historical sim data
+  if (simChartData.labels.length===0) {
+    for (let i=20;i>=0;i--) {
+      simChartData.labels.push('-'+i+'s');
+      simChartData.users.push(Math.max(0,DB.users.length-i*2));
+      simChartData.loans.push(Math.max(0,DB.loans.length-i));
+      simChartData.payments.push(Math.max(0,DB.payments.length-i*3));
+    }
+  }
+  DB.charts.sim = new Chart(ctx,{type:'line',data:{labels:simChartData.labels,datasets:[
+    {label:'Users',data:simChartData.users,borderColor:'#0052CC',backgroundColor:'rgba(0,82,204,0.1)',fill:false,tension:0.4,borderWidth:2,pointRadius:0},
+    {label:'Loans',data:simChartData.loans,borderColor:'#00875A',fill:false,tension:0.4,borderWidth:2,pointRadius:0},
+    {label:'Payments',data:simChartData.payments,borderColor:'#FF8B00',fill:false,tension:0.4,borderWidth:2,pointRadius:0}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10,font:{size:11}}}},scales:{y:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.04)'}},x:{ticks:{font:{size:9},maxRotation:0,maxTicksLimit:5},grid:{display:false}}}}});
+
+  // Update sim chart every 3s
+  clearInterval(window._simChartTimer);
+  window._simChartTimer = setInterval(()=>{
+    if (!DB.simRunning) return;
+    const now = new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    if (simChartData.labels.length>40) {
+      simChartData.labels.shift(); simChartData.users.shift();
+      simChartData.loans.shift(); simChartData.payments.shift();
+    }
+    simChartData.labels.push(now);
+    simChartData.users.push(DB.users.length);
+    simChartData.loans.push(DB.loans.length);
+    simChartData.payments.push(DB.payments.length);
+    if (DB.charts.sim) {
+      DB.charts.sim.data.labels = [...simChartData.labels];
+      DB.charts.sim.data.datasets[0].data = [...simChartData.users];
+      DB.charts.sim.data.datasets[1].data = [...simChartData.loans];
+      DB.charts.sim.data.datasets[2].data = [...simChartData.payments];
+      DB.charts.sim.update('none');
+    }
+    updateSimStats();
+  }, 3000);
+}
+
+function addSimLog(msg) {
+  const el = document.getElementById('sim-event-log');
+  if (!el) return;
+  const now = new Date().toLocaleTimeString();
+  const item = document.createElement('div');
+  item.style.cssText='padding:6px 0;border-bottom:1px solid var(--border-light);font-size:12px';
+  item.innerHTML=`<span style="color:var(--text-muted);font-family:DM Mono,monospace">[${now}]</span> ${msg}`;
+  el.prepend(item);
+  if (el.children.length>50) el.removeChild(el.lastChild);
+}
+
+// ═══════════════ SETTINGS PAGE ═══════════════
+function renderSettings() {
+  renderDBStats();
+  renderBranchList();
+  renderSettingsUsers();
+}
+
+function renderDBStats() {
+  const el = document.getElementById('db-stats');
+  if (!el) return;
+  el.innerHTML = [
+    ['Customers', DB.users.length],
+    ['Loans', DB.loans.length],
+    ['Payments', DB.payments.length],
+    ['Products', DB.products.length],
+    ['Total Disbursed', '₱'+fmtB(DB.stats.totalDisbursed)],
+    ['Total Collected', '₱'+fmtB(DB.stats.totalCollected)],
+  ].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light);font-size:13px"><span style="color:var(--text-muted)">${k}</span><span style="font-weight:600;font-family:'DM Mono',monospace">${v}</span></div>`).join('');
+}
+
+function renderBranchList() {
+  const el = document.getElementById('branch-list');
+  if (!el) return;
+  el.innerHTML = BRANCHES.map(b=>{
+    const loans = DB.loans.filter(l=>l.branch===b).length;
+    const users = DB.users.filter(u=>u.branch===b).length;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light)">
+      <span style="font-size:13px;font-weight:500">🏢 ${b}</span>
+      <span style="font-size:12px;color:var(--text-muted)">${users} customers • ${loans} loans</span>
+    </div>`;
+  }).join('');
+}
+
+function renderSettingsUsers() {
+  const el = document.getElementById('settings-users');
+  if (!el) return;
+  const sysUsers = [
+    {name:'System Admin',role:'System Administrator',lastLogin:'Just now',active:true},
+    {name:'Branch Manager 1',role:'Branch Manager',lastLogin:'2h ago',active:true},
+    {name:'Loan Officer A',role:'Loan Officer',lastLogin:'Yesterday',active:true},
+    {name:'Collector B',role:'Collector',lastLogin:'3 days ago',active:false},
+  ];
+  el.innerHTML = sysUsers.map(u=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border-light)">
+      <div>
+        <div style="font-size:13px;font-weight:500">${u.name}</div>
+        <div style="font-size:11px;color:var(--text-muted)">${u.role} • Last: ${u.lastLogin}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="width:8px;height:8px;border-radius:50%;background:${u.active?'var(--success)':'var(--text-muted)'};display:inline-block"></span>
+        <button class="btn btn-ghost btn-sm">Edit</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function saveSettings() {
+  DB.settings.baseRate = parseFloat(document.getElementById('set-base-rate').value)||2.5;
+  DB.settings.maxTerm = parseInt(document.getElementById('set-max-term').value)||36;
+  DB.settings.lateFee = parseInt(document.getElementById('set-late-fee').value)||200;
+  DB.settings.grace = parseInt(document.getElementById('set-grace').value)||3;
+  showToast('success','Settings Saved','System settings updated.');
+}
+
+// ═══════════════ UI HELPERS ═══════════════
+function showModal(id, title, body, footer, size='modal-md') {
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.id='modal-overlay';
+  overlay.innerHTML=`
+    <div class="modal ${size}" id="${id}">
+      <div class="modal-header">
+        <span class="modal-title">${title}</span>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal-body">${body}</div>
+      ${footer?`<div class="modal-footer">${footer}</div>`:''}
+    </div>`;
+  overlay.addEventListener('click', e=>{ if (e.target===overlay) closeModal(); });
+  document.getElementById('modals').appendChild(overlay);
+}
+
+function closeModal() {
+  const overlay = document.getElementById('modal-overlay');
+  if (overlay) overlay.remove();
+}
+
+function showToast(type, title, msg, duration=4000) {
+  const icons = {success:'✅',error:'❌',warning:'⚠️',info:'ℹ️'};
+  const tc = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className=`toast ${type}`;
+  toast.innerHTML=`<span class="toast-icon">${icons[type]||'ℹ️'}</span><div class="toast-content"><div class="toast-title">${title}</div><div class="toast-msg">${msg}</div></div>`;
+  tc.appendChild(toast);
+  setTimeout(()=>{ toast.style.opacity='0'; toast.style.transform='translateX(20px)'; toast.style.transition='all 0.3s ease'; setTimeout(()=>toast.remove(),300); }, duration);
+}
+
+function addFeedItem(icon, text, type) {
+  const feed = document.getElementById('live-feed');
+  if (!feed) return;
+  const colors = {success:'var(--success)',danger:'var(--danger)',warning:'var(--warning)',info:'var(--primary)'};
+  const now = new Date().toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  const item = document.createElement('div');
+  item.className='feed-item';
+  item.innerHTML=`<span class="feed-dot" style="background:${colors[type]||'var(--primary)'}"></span><span class="feed-text">${icon} ${text}</span><span class="feed-time">${now}</span>`;
+  feed.prepend(item);
+  if (feed.children.length>30) feed.removeChild(feed.lastChild);
+}
+
+function updateBadges() {
+  const over = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted').length;
+  document.getElementById('badge-users').textContent = DB.users.length;
+  document.getElementById('badge-loans').textContent = DB.loans.length;
+  document.getElementById('badge-overdue').textContent = over;
+}
+
+function updateTickerBar() {
+  const over = DB.loans.filter(l=>l.status==='Overdue'||l.status==='Defaulted');
+  const totalBal = DB.loans.reduce((a,l)=>a+l.balance,0);
+  const npl = DB.loans.length?((over.length/DB.loans.length)*100).toFixed(2):'0.00';
+  const active = DB.loans.filter(l=>l.status==='Active'||l.status==='Overdue');
+  const todayCol = DB.payments.filter(p=>isToday(p.date)).reduce((a,p)=>a+p.amount,0);
+  document.getElementById('tick-portfolio').textContent = '₱'+fmtB(totalBal);
+  document.getElementById('tick-active').textContent = active.length.toLocaleString();
+  document.getElementById('tick-collections').textContent = '₱'+fmtB(todayCol);
+  document.getElementById('tick-npl').textContent = npl+'%';
+  document.getElementById('tick-users').textContent = DB.users.length.toLocaleString();
+}
+
+// ═══════════════ UTILITY FUNCTIONS ═══════════════
+function fmt(n) { return Math.round(n||0).toLocaleString('en-PH'); }
+function fmtB(n) {
+  n = Math.round(n||0);
+  if (n>=1000000000) return (n/1000000000).toFixed(1)+'B';
+  if (n>=1000000) return (n/1000000).toFixed(1)+'M';
+  if (n>=1000) return (n/1000).toFixed(1)+'K';
+  return n.toLocaleString();
+}
+function fmtDate(d) {
+  if (!d) return '—';
+  const dt = d instanceof Date ? d : new Date(d);
+  return dt.toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'});
+}
+function fmtDateTime(d) {
+  if (!d) return '—';
+  const dt = d instanceof Date ? d : new Date(d);
+  return dt.toLocaleDateString('en-PH',{month:'short',day:'numeric'})+' '+dt.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+}
+function isToday(d) {
+  const dt = d instanceof Date ? d : new Date(d);
+  const now = new Date();
+  return dt.toDateString()===now.toDateString();
+}
+function randDate(y1,y2) {
+  const start = new Date(y1,0,1), end = new Date(y2,11,31);
+  return new Date(start.getTime()+Math.random()*(end.getTime()-start.getTime()));
+}
+function randInt(min,max) { return Math.floor(Math.random()*(max-min+1))+min; }
+function pick(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+function normalRand(mean,std) {
+  let u=0,v=0;
+  while(u===0)u=Math.random();
+  while(v===0)v=Math.random();
+  return mean+std*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+function nextDueDate(day) {
+  const d = new Date();
+  d.setDate(day);
+  if (d < new Date()) d.setMonth(d.getMonth()+1);
+  return d;
+}
+function scoreColor(s) {
+  if (s>=750) return 'var(--success)';
+  if (s>=600) return 'var(--primary)';
+  if (s>=500) return 'var(--warning)';
+  return 'var(--danger)';
+}
+function statusBadge(s) {
+  const map = {Active:'badge-success',Pending:'badge-info',Overdue:'badge-warning',Defaulted:'badge-danger',Blacklisted:'badge-danger',Suspended:'badge-default',Paid:'badge-success',Closed:'badge-default'};
+  return `<span class="badge ${map[s]||'badge-default'}">${s}</span>`;
+}
+function downloadCSV(filename, rows) {
+  const csv = rows.map(r=>r.map(c=>`"${String(c||'').replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download = filename;
+  a.click();
+  showToast('success','Exported',filename+' downloaded.');
+}
+
+// ═══════════════ KEYBOARD SHORTCUTS ═══════════════
+document.addEventListener('keydown', e=>{
+  if (e.key==='Escape') closeModal();
+  if (e.key==='Enter' && document.getElementById('login-screen')?.style.display!=='none') doLogin();
+});
+
+// Init feed with some messages
+setTimeout(()=>{
+  addFeedItem('🚀','System initialized. Simulation engine started.','info');
+  addFeedItem('📊','Dashboard loaded with initial dataset.','success');
+}, 500);
+</script>
+</body>
+</html>
